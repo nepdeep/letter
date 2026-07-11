@@ -1,0 +1,1760 @@
+<!DOCTYPE html>
+<html lang="en"><head><meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
+<meta name="description" content="A cheerful handwriting notepad with a child-friendly keyboard, speech sounds, font controls, and celebration effects.">
+<meta name="theme-color" content="#fff3d9">
+<title>Letter Play Notepad</title>
+<link rel="icon" href="data:image/svg+xml,<svg xmlns=%22http://www.w3.org/2000/svg%22 viewBox=%220 0 100 100%22><text y=%22.9em%22 font-size=%2290%22>%E2%9C%8F%EF%B8%8F</text></svg>">
+<link rel="preconnect" href="https://fonts.googleapis.com/">
+<link rel="preconnect" href="https://fonts.gstatic.com/" crossorigin="">
+<link href="https://fonts.googleapis.com/css2?family=Comic+Neue:wght@400;700&family=Comfortaa:wght@400;500;600;700&family=Fredoka:wght@400;500;600;700&family=Patrick+Hand&display=swap" rel="stylesheet">
+<style>
+    *, *::before, *::after { box-sizing: border-box; }
+
+    :root {
+        --navy: #112d68;
+        --navy-soft: #264a78;
+        --paper: #fffdfa;
+        --cream: #fff4de;
+        --cream-deep: #f4ddb9;
+        --gold: #ffc543;
+        --gold-deep: #eca919;
+        --blue: #4c9fe4;
+        --blue-deep: #2677bd;
+        --green: #39af78;
+        --green-deep: #16885a;
+        --pink: #f25d7d;
+        --pink-deep: #cf365b;
+        --purple: #9164df;
+        --purple-deep: #7950c5;
+        --orange: #fb8a43;
+        --orange-deep: #ee7030;
+        --danger: #ef5271;
+        --danger-deep: #d53c5e;
+        --paper-line: rgba(115, 161, 194, .24);
+        --paper-margin: rgba(239, 108, 124, .42);
+        --key-border: #e4c69f;
+        --key-shadow: #d7b789;
+        --muted: #6f7f96;
+
+        --font-scale: 1;
+        --line: calc(clamp(34px, 5.2vw, 46px) * var(--font-scale));
+        --row: calc(var(--line) * 2.2);
+        --radius: 18px;
+        --safe-bottom: env(safe-area-inset-bottom, 0px);
+        font-family: "Comfortaa", "Fredoka", "Trebuchet MS", Arial, sans-serif;
+    }
+
+    html, body { min-height: 100%; }
+
+    html {
+        -webkit-text-size-adjust: 100%;
+        text-size-adjust: 100%;
+    }
+
+    body {
+        margin: 0;
+        color: var(--navy);
+        background:
+            radial-gradient(circle at 14% 10%, rgba(255, 214, 137, .28), transparent 28%),
+            radial-gradient(circle at 88% 92%, rgba(99, 179, 236, .17), transparent 31%),
+            linear-gradient(150deg, #f9fbfd 0%, #eef3f5 52%, #f7f3eb 100%);
+        overflow-x: hidden;
+    }
+
+    button {
+        border: 0;
+        font: inherit;
+        cursor: pointer;
+        color: inherit;
+        -webkit-tap-highlight-color: transparent;
+        touch-action: manipulation;
+        -webkit-user-select: none;
+        user-select: none;
+    }
+
+    .sr-only {
+        position: absolute;
+        width: 1px;
+        height: 1px;
+        margin: -1px;
+        padding: 0;
+        overflow: hidden;
+        clip: rect(0 0 0 0);
+        white-space: nowrap;
+        border: 0;
+    }
+
+    .app {
+        position: relative;
+        min-height: 100vh;
+        display: grid;
+        place-items: center;
+        padding: clamp(10px, 2vw, 24px);
+    }
+
+    @supports (height: 100dvh) {
+        .app { min-height: 100dvh; }
+    }
+
+    .notepad-shell {
+        position: relative;
+        width: min(1040px, 100%);
+        height: min(900px, calc(100vh - 24px));
+        min-height: 650px;
+        display: grid;
+        grid-template-rows: minmax(285px, 1fr) auto;
+        padding: 10px;
+        border: 2px solid var(--gold-deep);
+        border-radius: 28px;
+        background:
+            linear-gradient(115deg, rgba(255,255,255,.36), transparent 32%),
+            linear-gradient(180deg, #ffe7ba 0%, #f7dcae 100%);
+        box-shadow:
+            0 22px 58px rgba(78, 62, 38, .20),
+            inset 0 2px 0 rgba(255,255,255,.72);
+        overflow: hidden;
+    }
+
+    @supports (height: 100dvh) {
+        .notepad-shell { height: min(900px, calc(100dvh - 24px)); }
+    }
+
+    .paper-stage {
+        position: relative;
+        min-height: 0;
+        border: 2px solid #e6c38d;
+        border-radius: 19px 19px 12px 12px;
+        background: #fff;
+        box-shadow:
+            0 3px 0 rgba(184, 139, 77, .18),
+            inset 0 1px 0 rgba(255,255,255,.95);
+        overflow: hidden;
+    }
+
+    /* Top bar */
+    .topbar {
+        position: absolute;
+        top: 11px;
+        left: 11px;
+        right: 11px;
+        z-index: 20;
+        display: flex;
+        align-items: flex-start;
+        justify-content: space-between;
+        pointer-events: none;
+    }
+
+    .topbar > * { pointer-events: auto; }
+
+    .topbar-right {
+        display: flex;
+        gap: clamp(8px, 2vw, 12px);
+    }
+
+    .round-btn {
+        width: clamp(44px, 8vw, 54px);
+        height: clamp(44px, 8vw, 54px);
+        display: grid;
+        place-items: center;
+        border-radius: 17px;
+        background: rgba(255, 253, 247, .96);
+        border: 1px solid rgba(216, 182, 132, .72);
+        box-shadow:
+            0 4px 0 rgba(188, 147, 92, .28),
+            0 8px 15px rgba(78, 62, 38, .17),
+            inset 0 2px 0 rgba(255,255,255,.95);
+        font-size: clamp(1.1rem, 3vw, 1.4rem);
+        transition: transform .14s ease, box-shadow .14s ease, filter .14s ease;
+    }
+
+    .round-btn:hover { filter: brightness(1.035); transform: translateY(-1px); }
+    .round-btn:active { transform: translateY(3px); box-shadow: 0 1px 0 rgba(188,147,92,.28), 0 4px 9px rgba(78,62,38,.14); }
+    .round-btn:focus-visible, .key:focus-visible, .menu-item:focus-visible, .persona-card:focus-visible, .modal-btn:focus-visible, .voice-toggle-row:focus-visible {
+        outline: 4px solid rgba(76, 159, 228, .4);
+        outline-offset: 3px;
+    }
+
+    .round-btn--circle { border-radius: 50%; }
+    .round-btn--blue {
+        color: #fff;
+        background: linear-gradient(155deg, #6ab7f2, #378fd6);
+        border-color: #2a7dbe;
+        box-shadow: 0 4px 0 #216da9, 0 8px 14px rgba(31, 96, 150, .24), inset 0 2px 0 rgba(255,255,255,.42);
+    }
+    .round-btn--red {
+        color: #fff;
+        background: linear-gradient(155deg, #ff7891, #ee4e70);
+        border-color: #d63e60;
+        box-shadow: 0 4px 0 #bf3153, 0 8px 14px rgba(170, 42, 73, .22), inset 0 2px 0 rgba(255,255,255,.4);
+    }
+    .round-btn--gold.is-active {
+        color: #fff;
+        background: linear-gradient(155deg, #ffd166, #f5a623);
+        border-color: #d98c0c;
+        box-shadow: 0 4px 0 #b8760a, 0 8px 14px rgba(184, 118, 10, .24), inset 0 2px 0 rgba(255,255,255,.42);
+    }
+
+    .round-btn svg { width: 55%; height: 55%; display: block; }
+
+    .round-btn--blue.is-off { filter: grayscale(.65) saturate(.65); opacity: .78; }
+
+    /* Menu overlay + dialogs */
+    .drawer-backdrop {
+        position: fixed;
+        inset: 0;
+        z-index: 200;
+        background: rgba(54, 45, 31, .45);
+        opacity: 0;
+        transition: opacity .18s ease;
+    }
+
+    .drawer-backdrop[hidden] { display: none; }
+    .drawer-backdrop.show { opacity: 1; backdrop-filter: blur(2px); -webkit-backdrop-filter: blur(2px); }
+
+    .drawer {
+        position: fixed;
+        top: 80px;
+        left: 24px;
+        z-index: 205;
+        width: min(380px, calc(100vw - 28px));
+        max-height: min(78vh, 620px);
+        overflow-y: auto;
+        background:
+            radial-gradient(circle at 85% 8%, rgba(255,255,255,.92), transparent 28%),
+            linear-gradient(180deg, #fffdf8 0%, #fff8ec 100%);
+        border: 1px solid #e8cfab;
+        border-radius: 27px;
+        box-shadow:
+            0 24px 65px rgba(42, 29, 13, .34),
+            0 4px 0 rgba(198, 155, 94, .26),
+            inset 0 2px 0 rgba(255,255,255,.94);
+        opacity: 0;
+        transform: translateY(-8px) scale(.96);
+        transform-origin: top left;
+        transition: opacity .18s ease, transform .18s ease;
+    }
+
+    .drawer[hidden] { display: none; }
+    .drawer.show { opacity: 1; transform: translateY(0) scale(1); }
+
+    .drawer-view[hidden] { display: none; }
+
+    .drawer-header {
+        position: sticky;
+        top: 0;
+        z-index: 3;
+        min-height: 58px;
+        display: grid;
+        grid-template-columns: 40px 1fr 40px;
+        align-items: center;
+        padding: 8px 13px 5px;
+        border-bottom: 1px solid rgba(227, 202, 167, .72);
+        background: rgba(255, 251, 243, .93);
+        backdrop-filter: blur(8px);
+    }
+
+    .drawer-title {
+        grid-column: 2;
+        text-align: center;
+        font-weight: 600;
+        font-size: 1.25rem;
+        color: var(--navy);
+    }
+
+    .drawer-header .round-btn {
+        width: 38px;
+        height: 38px;
+        font-size: 1rem;
+        border-radius: 12px;
+        box-shadow: 0 2px 0 #dfc29b, 0 5px 9px rgba(88,64,31,.1);
+    }
+
+    .drawer-header .round-btn.back-slot { grid-column: 1; }
+    .drawer-header .round-btn.close-slot { grid-column: 3; color: #fff; background: linear-gradient(180deg, #ff7890, #ef5572); border-color: #da4664; box-shadow: 0 2px 0 #c43a58; }
+    .drawer-header .round-btn.spacer { visibility: hidden; }
+
+    .menu-list {
+        display: flex;
+        flex-direction: column;
+        padding: 5px 20px 15px;
+    }
+
+    .menu-item {
+        width: 100%;
+        min-height: 54px;
+        display: grid;
+        grid-template-columns: 34px 1fr auto;
+        align-items: center;
+        gap: 10px;
+        padding: 6px 0;
+        background: transparent;
+        border-bottom: 1px solid rgba(221, 197, 162, .72);
+        color: var(--navy);
+        text-align: left;
+        font-size: 1rem;
+        font-weight: 500;
+        transition: transform .12s ease, color .12s ease;
+    }
+
+    .menu-item:last-child { border-bottom: 0; }
+    .menu-item:hover { color: var(--blue-deep); transform: translateX(2px); }
+
+    .menu-icon {
+        width: 30px;
+        height: 30px;
+        display: grid;
+        place-items: center;
+        border-radius: 8px;
+        color: #fff;
+        font-size: 1rem;
+        font-weight: 700;
+        box-shadow: inset 0 1px 0 rgba(255,255,255,.34), 0 2px 4px rgba(49, 37, 22, .14);
+    }
+
+    .menu-icon--blue { background: linear-gradient(145deg, #70b8ed, #438fcd); }
+    .menu-icon--green { background: linear-gradient(145deg, #56c592, #29a86e); }
+    .menu-icon--purple { background: linear-gradient(145deg, #a47de4, #7950c5); }
+    .menu-icon--pink { background: linear-gradient(145deg, #ff7d98, #ed4f70); }
+    .menu-icon--orange { background: linear-gradient(145deg, #ff9b58, #ee7030); }
+    .menu-icon--info { background: linear-gradient(145deg, #70ade9, #478bc9); }
+
+    .menu-status {
+        color: var(--green-deep);
+        font-size: .95rem;
+        font-weight: 600;
+    }
+
+    .menu-status.is-off { color: #a06b6b; }
+
+    /* Voice view */
+    .settings-body { padding: 18px 22px 24px; }
+
+    .persona-row {
+        display: grid;
+        grid-template-columns: repeat(2, 1fr);
+        gap: 16px;
+        margin-bottom: 22px;
+    }
+
+    .persona-card {
+        position: relative;
+        padding: 10px 8px 12px;
+        border-radius: 18px;
+        border: 2px solid #7eb9e8;
+        background: linear-gradient(180deg, #dff2ff, #caeaff);
+        box-shadow: 0 4px 0 rgba(71, 142, 197, .22), inset 0 1px 0 rgba(255,255,255,.68);
+        color: var(--navy);
+        font-weight: 600;
+        transition: transform .14s ease, filter .14s ease;
+    }
+
+    .persona-card[data-persona="boy"] {
+        border-color: #92d39b;
+        background: linear-gradient(180deg, #e5f8e3, #c8efce);
+        box-shadow: 0 4px 0 rgba(76, 163, 89, .2), inset 0 1px 0 rgba(255,255,255,.68);
+    }
+
+    .persona-card:hover { transform: translateY(-2px); filter: saturate(1.03); }
+    .persona-card.selected { border-color: var(--blue-deep); box-shadow: 0 4px 0 #2678bc, 0 0 0 3px rgba(66,157,231,.12), inset 0 1px 0 rgba(255,255,255,.68); }
+
+    .persona-avatar { font-size: 2.3rem; line-height: 1; display: block; margin-bottom: 2px; }
+
+    .persona-check {
+        position: absolute;
+        top: -8px;
+        right: -8px;
+        width: 26px;
+        height: 26px;
+        border-radius: 50%;
+        background: var(--blue-deep);
+        color: #fff;
+        display: none;
+        place-items: center;
+        font-size: .8rem;
+        border: 2px solid #fff;
+        box-shadow: 0 3px 8px rgba(34, 99, 155, .23);
+    }
+
+    .persona-card.selected .persona-check { display: grid; }
+
+    .voice-toggle-row {
+        width: 100%;
+        min-height: 54px;
+        display: flex;
+        align-items: center;
+        justify-content: space-between;
+        gap: 10px;
+        padding: 8px 12px;
+        border-radius: 15px;
+        border: 1px solid var(--key-border);
+        background: linear-gradient(180deg, #fffdf8, #fff7eb);
+        box-shadow: 0 3px 0 var(--key-shadow), 0 7px 12px rgba(82, 58, 28, .08), inset 0 1px 0 #fff;
+        text-align: left;
+        color: var(--navy);
+        font-weight: 600;
+    }
+
+    .voice-tip {
+        display: flex;
+        align-items: center;
+        gap: 8px;
+        margin: 18px 4px 0;
+        color: var(--navy-soft);
+        font-size: .85rem;
+        font-weight: 600;
+        line-height: 1.4;
+    }
+
+    /* About view */
+    .about-body { text-align: center; padding: 6px 4px 4px; }
+    .about-emoji { font-size: 2.6rem; margin-bottom: 8px; }
+    .about-body h3 { margin: 0 0 8px; color: var(--navy); }
+    .about-body p { margin: 0 0 10px; color: var(--muted); font-size: .92rem; line-height: 1.5; }
+
+    /* Clear confirm modal */
+    .modal-backdrop {
+        position: fixed;
+        inset: 0;
+        background: rgba(54, 45, 31, .58);
+        z-index: 210;
+        display: grid;
+        place-items: center;
+        padding: 20px;
+        opacity: 0;
+        transition: opacity .2s ease;
+    }
+
+    .modal-backdrop[hidden] { display: none; }
+    .modal-backdrop.show { opacity: 1; backdrop-filter: blur(2px); -webkit-backdrop-filter: blur(2px); }
+
+    .modal-card {
+        width: 100%;
+        max-width: 340px;
+        background:
+            radial-gradient(circle at 85% 8%, rgba(255,255,255,.92), transparent 28%),
+            linear-gradient(180deg, #fffdf8 0%, #fff8ec 100%);
+        border: 1px solid #e8cfab;
+        border-radius: 28px;
+        padding: 28px 24px 24px;
+        text-align: center;
+        box-shadow: 0 24px 65px rgba(42, 29, 13, .34), 0 4px 0 rgba(198,155,94,.26);
+        transform: scale(.92);
+        transition: transform .2s ease;
+    }
+
+    .modal-backdrop.show .modal-card { transform: scale(1); }
+
+    .modal-icon {
+        position: relative;
+        display: inline-block;
+        font-size: 3.2rem;
+        margin-bottom: 6px;
+    }
+
+    .modal-icon .spark {
+        position: absolute;
+        font-size: 1.1rem;
+        animation: sparkleTwinkle 1.6s ease-in-out infinite;
+    }
+
+    .modal-icon .spark--1 { top: -8px; left: -14px; animation-delay: 0s; }
+    .modal-icon .spark--2 { top: -4px; right: -18px; animation-delay: .4s; }
+    .modal-icon .spark--3 { bottom: -6px; left: 4px; animation-delay: .8s; }
+
+    .modal-card h2 { margin: 4px 0 6px; font-size: 1.3rem; color: var(--navy); }
+    .modal-card p { margin: 0 0 6px; color: var(--muted); font-size: .95rem; }
+
+    .modal-actions {
+        display: flex;
+        gap: 10px;
+        margin-top: 18px;
+    }
+
+    .modal-btn {
+        flex: 1;
+        padding: 14px 10px;
+        border-radius: 16px;
+        font-weight: 700;
+        font-size: .98rem;
+        border: 1px solid #e6cdab;
+        background: linear-gradient(180deg, #fffdf9, #fff8ee);
+        box-shadow: 0 3px 0 #ddbf96, inset 0 1px 0 #fff;
+        color: var(--navy);
+    }
+
+    .modal-btn--danger {
+        color: #fff;
+        background: linear-gradient(180deg, #ff7690, #ed4d6e);
+        border-color: #da3e60;
+        box-shadow: 0 3px 0 #bf3152, inset 0 1px 0 rgba(255,255,255,.34);
+    }
+
+    @keyframes sparkleTwinkle {
+        0%, 100% { opacity: .3; transform: scale(.8) rotate(0deg); }
+        50% { opacity: 1; transform: scale(1.15) rotate(12deg); }
+    }
+
+    .binder-holes {
+        position: absolute;
+        z-index: 6;
+        top: 25px;
+        bottom: 20px;
+        left: 5px;
+        width: 26px;
+        display: flex;
+        flex-direction: column;
+        justify-content: space-between;
+        align-items: center;
+        pointer-events: none;
+    }
+
+    .binder-hole {
+        width: 14px;
+        height: 14px;
+        border-radius: 50%;
+        background: #ead7b7;
+        border: 2px solid #fff7e8;
+        box-shadow: inset 0 1px 2px rgba(112, 83, 45, .24), -5px 0 0 #f7e7c9;
+    }
+
+    .notepad {
+        position: relative;
+        height: 100%;
+        min-height: 0;
+        background:
+            linear-gradient(90deg, transparent 0 75px, var(--paper-margin) 76px, var(--paper-margin) 77px, transparent 78px),
+            repeating-linear-gradient(to bottom, transparent 0 calc(var(--row) - 2px), var(--paper-line) calc(var(--row) - 1px), var(--paper-line) var(--row));
+        overflow: hidden;
+    }
+
+    .notepad.is-full { animation: pageFullNudge .3s ease; }
+
+    .sprinkle-layer {
+        position: absolute;
+        inset: 0;
+        overflow: hidden;
+        pointer-events: none;
+        z-index: 15;
+    }
+
+    .sprinkle {
+        position: absolute;
+        top: -16px;
+        border-radius: 3px;
+        opacity: 0;
+        animation-name: sprinkleFall;
+        animation-timing-function: ease-in;
+        animation-fill-mode: forwards;
+    }
+
+    @keyframes sprinkleFall {
+        0% { transform: translateY(0) rotate(0deg); opacity: 1; }
+        85% { opacity: 1; }
+        100% { transform: translateY(var(--fall-distance, 420px)) rotate(var(--spin, 360deg)); opacity: 0; }
+    }
+
+    .toast {
+        position: fixed;
+        z-index: 250;
+        left: 50%;
+        bottom: max(24px, calc(var(--safe-bottom) + 16px));
+        transform: translate(-50%, 18px);
+        max-width: calc(100vw - 30px);
+        padding: 11px 18px;
+        border-radius: 999px;
+        background: rgba(17, 45, 104, .94);
+        color: #fff;
+        font-weight: 600;
+        font-size: clamp(.85rem, 2vw, 1rem);
+        text-align: center;
+        white-space: nowrap;
+        opacity: 0;
+        pointer-events: none;
+        transition: opacity .25s ease, transform .25s ease;
+    }
+
+    .toast.show { opacity: 1; transform: translate(-50%, 0); }
+
+    .paper-scroll {
+        position: relative;
+        z-index: 1;
+        height: 100%;
+        min-height: 0;
+        overflow: hidden;
+        padding: 74px clamp(16px, 4vw, 34px) calc(var(--row) * .25) 92px;
+    }
+
+    .letter-lines {
+        margin: 0;
+        padding: 0;
+        font-family: "Patrick Hand", "Comic Neue", "Comic Sans MS", cursive;
+        font-size: calc(clamp(4.3rem, 14vw, 6.9rem) * var(--font-scale));
+        line-height: var(--row);
+        color: var(--navy);
+        overflow-wrap: anywhere;
+        word-break: break-word;
+    }
+
+    .written-letter {
+        display: inline-block;
+        color: var(--letter-color, var(--navy));
+        transform: rotate(var(--tilt, 0deg));
+        transform-origin: 50% 75%;
+        margin-right: .12em;
+    }
+
+    .written-space { display: inline-block; width: .35em; }
+
+    .caret {
+        display: inline-block;
+        width: .06em;
+        min-width: 4px;
+        height: .78em;
+        margin-left: .05em;
+        border-radius: 99px;
+        vertical-align: -.06em;
+        background: #b9c0c9;
+        animation: caretBlink 1.05s steps(1, end) infinite;
+    }
+
+    @keyframes caretBlink { 0%, 48% { opacity: 1; } 49%, 100% { opacity: .55; } }
+
+    .pen-letter svg { display: block; height: .8em; width: auto; }
+
+    .pen-letter path {
+        fill: none;
+        stroke: var(--letter-color, var(--navy));
+        stroke-width: 7;
+        stroke-linecap: round;
+        stroke-linejoin: round;
+    }
+
+    /* Keyboard panel */
+    .keyboard-panel {
+        position: relative;
+        z-index: 8;
+        margin-top: 2px;
+        padding: 14px 15px calc(14px + var(--safe-bottom));
+        border: 2px solid #e4bd81;
+        border-radius: 21px;
+        background:
+            linear-gradient(135deg, rgba(255,255,255,.56), transparent 34%),
+            linear-gradient(180deg, #fff6e9 0%, #f8e4c6 100%);
+        box-shadow:
+            inset 0 2px 0 rgba(255,255,255,.78),
+            0 -1px 0 rgba(255,255,255,.72),
+            0 6px 14px rgba(111, 78, 35, .12);
+    }
+
+    .keyboard {
+        --kb-gap: clamp(6px, 1.2vw, 10px);
+        --key-unit: calc((100% - 9 * var(--kb-gap)) / 10);
+        display: flex;
+        flex-direction: column;
+        gap: var(--kb-gap);
+    }
+
+    .kb-row { display: flex; gap: var(--kb-gap); justify-content: center; }
+    .kb-row--wrap { flex-wrap: wrap; }
+
+    .key {
+        flex: 0 0 var(--key-unit);
+        max-width: var(--key-unit);
+        height: clamp(38px, 4.6vw, 54px);
+        border-radius: 12px;
+        color: #12151a;
+        background: linear-gradient(180deg, #fffefb 0%, #fff9ef 100%);
+        border: 1px solid var(--key-border);
+        box-shadow: 0 4px 0 var(--key-shadow), 0 6px 10px rgba(97, 67, 31, .13), inset 0 2px 0 #fff;
+        font-size: clamp(.95rem, 2.3vw, 1.55rem);
+        font-weight: 600;
+        line-height: 1;
+        transition: transform .1s ease, box-shadow .1s ease, filter .1s ease;
+    }
+
+    .key:hover { filter: brightness(1.025); }
+    .key:active, .key.active {
+        transform: translateY(4px);
+        box-shadow: 0 0 0 var(--key-shadow), 0 2px 6px rgba(97, 67, 31, .12), inset 0 2px 3px rgba(197, 159, 107, .12);
+    }
+
+    .key-shift, .key-backspace {
+        flex: 0 0 calc(var(--key-unit) * 1.5 + var(--kb-gap) * .5);
+        max-width: calc(var(--key-unit) * 1.5 + var(--kb-gap) * .5);
+        font-size: clamp(1rem, 2.6vw, 1.5rem);
+        color: #fff;
+    }
+
+    .key-shift { background: linear-gradient(180deg, #72bbef, #4399dc); border-color: #2f83c5; box-shadow: 0 4px 0 #2b76b0, 0 6px 10px rgba(45,110,163,.2), inset 0 2px 0 rgba(255,255,255,.35); }
+    .key-shift:active, .key-shift.active { box-shadow: 0 1px 0 #2b76b0, 0 4px 8px rgba(45,110,163,.2); }
+
+    .key-backspace { background: linear-gradient(180deg, #ff7690, #ef5271); border-color: #d53c5e; box-shadow: 0 4px 0 #c43756, 0 6px 10px rgba(180,50,82,.18), inset 0 2px 0 rgba(255,255,255,.32); }
+    .key-backspace:active, .key-backspace.active { box-shadow: 0 1px 0 #c43756, 0 4px 8px rgba(180,50,82,.18); }
+
+    .key-action {
+        flex: 0 0 auto;
+        min-height: 44px;
+        height: clamp(44px, 6vw, 54px);
+        padding: 0 14px;
+        font-size: clamp(.9rem, 2vw, 1.15rem);
+        letter-spacing: .4px;
+        color: #fff;
+    }
+
+    .key-toggle, .key-enter {
+        flex: 0 0 calc(var(--key-unit) * 1.7 + var(--kb-gap));
+        background: linear-gradient(180deg, #4cc18a, #2ca56f);
+        border-color: #218d5d;
+        box-shadow: 0 4px 0 #1b7a4f, 0 6px 10px rgba(34,124,83,.18), inset 0 2px 0 rgba(255,255,255,.3);
+    }
+
+    .key-toggle:active, .key-toggle.active, .key-enter:active, .key-enter.active {
+        box-shadow: 0 1px 0 #1b7a4f, 0 4px 8px rgba(34,124,83,.18);
+    }
+
+    .key-space {
+        flex: 1 1 auto;
+        color: #151515;
+        background: linear-gradient(180deg, #ffdb71, #ffc94c);
+        border-color: #e8ad24;
+        box-shadow: 0 4px 0 #d79a19, 0 6px 10px rgba(164,105,21,.16), inset 0 2px 0 rgba(255,255,255,.36);
+    }
+
+    .key-space:active, .key-space.active { box-shadow: 0 1px 0 #d79a19, 0 4px 8px rgba(164,105,21,.16); }
+
+    /* Font size bar */
+    .font-size-bar {
+        display: flex;
+        align-items: center;
+        gap: 12px;
+        margin-top: 10px;
+        padding: 8px 16px;
+        border-radius: 15px;
+        border: 1px solid var(--key-border);
+        background: linear-gradient(180deg, #fffdf8, #fff7eb);
+        box-shadow: 0 3px 0 var(--key-shadow), 0 7px 12px rgba(82, 58, 28, .08), inset 0 1px 0 #fff;
+    }
+
+    .font-size-bar .a-small { font-size: .9rem; color: var(--muted); font-weight: 700; flex: 0 0 auto; }
+    .font-size-bar .a-large { font-size: 1.5rem; color: var(--muted); font-weight: 700; flex: 0 0 auto; }
+
+    .font-slider {
+        flex: 1;
+        -webkit-appearance: none;
+        appearance: none;
+        height: 24px;
+        background: transparent;
+        margin: 0;
+    }
+
+    .font-slider::-webkit-slider-runnable-track {
+        height: 6px;
+        border-radius: 99px;
+        background: linear-gradient(90deg, var(--gold-deep) 0 var(--fill, 50%), var(--cream-deep) var(--fill, 50%) 100%);
+        box-shadow: inset 0 1px 1px rgba(47,74,105,.12);
+    }
+
+    .font-slider::-moz-range-track {
+        height: 6px;
+        border-radius: 99px;
+        background: linear-gradient(90deg, var(--gold-deep) 0 var(--fill, 50%), var(--cream-deep) var(--fill, 50%) 100%);
+        box-shadow: inset 0 1px 1px rgba(47,74,105,.12);
+    }
+
+    .font-slider::-webkit-slider-thumb {
+        -webkit-appearance: none;
+        appearance: none;
+        width: 26px;
+        height: 26px;
+        margin-top: -10px;
+        border-radius: 50%;
+        background: linear-gradient(145deg, #ffd964, #ffbd2f);
+        border: 1px solid #e39c0c;
+        box-shadow: 0 3px 7px rgba(159,98,6,.24), inset 0 1px 0 rgba(255,255,255,.72);
+        cursor: pointer;
+    }
+
+    .font-slider::-moz-range-thumb {
+        width: 26px;
+        height: 26px;
+        border-radius: 50%;
+        background: linear-gradient(145deg, #ffd964, #ffbd2f);
+        border: 1px solid #e39c0c;
+        box-shadow: 0 3px 7px rgba(159,98,6,.24), inset 0 1px 0 rgba(255,255,255,.72);
+        cursor: pointer;
+    }
+
+    @keyframes pageFullNudge {
+        0%, 100% { transform: translateX(0); }
+        25% { transform: translateX(-7px); }
+        75% { transform: translateX(7px); }
+    }
+
+    @media (max-width: 760px) {
+        .app { padding: 7px; place-items: stretch; }
+        .notepad-shell { width: 100%; height: calc(100vh - 14px); min-height: 610px; border-radius: 23px; padding: 7px; }
+        @supports (height: 100dvh) { .notepad-shell { height: calc(100dvh - 14px); } }
+        .paper-stage { border-radius: 16px 16px 10px 10px; }
+        .notepad {
+            background:
+                linear-gradient(90deg, transparent 0 54px, var(--paper-margin) 55px, var(--paper-margin) 57px, transparent 58px),
+                repeating-linear-gradient(to bottom, transparent 0 calc(var(--row) - 2px), var(--paper-line) calc(var(--row) - 1px), var(--paper-line) var(--row));
+        }
+        .paper-scroll { padding: 68px 16px calc(var(--row) * .25) 66px; }
+        .round-btn { width: 48px; height: 48px; border-radius: 15px; }
+        .key { border-radius: 11px; min-height: 34px; }
+        .keyboard-panel { padding: 11px 10px calc(11px + var(--safe-bottom)); border-radius: 18px; }
+    }
+
+    @media (max-width: 420px) {
+        :root { --line: calc(36px * var(--font-scale)); }
+        .round-btn { width: 42px; height: 42px; font-size: 1rem; }
+        .keyboard { --kb-gap: 5px; }
+        .key { font-size: clamp(.8rem, 3.4vw, 1.1rem); }
+        .key-action { font-size: .78rem; padding: 0 8px; }
+        .binder-holes { left: 1px; width: 24px; }
+        .binder-hole { width: 12px; height: 12px; }
+    }
+
+    @media (max-height: 700px) {
+        .keyboard { --kb-gap: clamp(4px, 1vw, 7px); }
+        .key { height: clamp(30px, 4vw, 40px); }
+        .key-action { height: clamp(34px, 5vw, 42px); min-height: 34px; }
+    }
+
+    @media (prefers-reduced-motion: reduce) {
+        *, *::before, *::after {
+            animation-duration: .001ms !important;
+            animation-iteration-count: 1 !important;
+            scroll-behavior: auto !important;
+            transition-duration: .001ms !important;
+        }
+    }
+</style>
+</head>
+<body>
+<main class="app" aria-label="Letter Play Notepad">
+    <section class="notepad-shell" aria-label="Writing notebook">
+        <div class="paper-stage">
+            <div class="notepad" id="notepad">
+                <div class="binder-holes" aria-hidden="true">
+                    <span class="binder-hole"></span><span class="binder-hole"></span><span class="binder-hole"></span>
+                    <span class="binder-hole"></span><span class="binder-hole"></span><span class="binder-hole"></span>
+                    <span class="binder-hole"></span>
+                </div>
+
+                <div class="topbar">
+                    <button class="round-btn" id="menuBtn" type="button" aria-label="Menu" aria-expanded="false" aria-controls="drawer">
+                        <svg viewBox="0 0 32 32" aria-hidden="true"><path d="M6 9h20M6 16h20M6 23h20" fill="none" stroke="currentColor" stroke-width="3.1" stroke-linecap="round"/></svg>
+                    </button>
+                    <div class="topbar-right">
+                        <button class="round-btn round-btn--circle round-btn--gold" id="delayQuickBtn" type="button" aria-label="Instant typing" aria-pressed="false">
+                            <svg viewBox="0 0 32 32" aria-hidden="true"><circle cx="16" cy="18" r="10" fill="none" stroke="currentColor" stroke-width="2.6"/><path d="M16 18V12M16 18l5 2" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round"/><path d="M12 5h8M16 5v3" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round"/></svg>
+                        </button>
+                        <button class="round-btn round-btn--circle round-btn--blue" id="soundQuickBtn" type="button" aria-label="Sound on" aria-pressed="true">
+                            <svg viewBox="0 0 32 32" aria-hidden="true"><path d="M6 13h5l6-5v16l-6-5H6z" fill="currentColor"/><path d="M21 12c2 2.2 2 5.8 0 8M24.5 8.5c4 4.1 4 10.9 0 15" fill="none" stroke="currentColor" stroke-width="2.7" stroke-linecap="round"/></svg>
+                        </button>
+                        <button class="round-btn round-btn--circle round-btn--red" id="clearQuickBtn" type="button" aria-label="Clear page">
+                            <svg viewBox="0 0 32 32" aria-hidden="true"><path d="M9 10h14l-1 16H10L9 10zM12 10V6h8v4M6.5 10h19" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"/><path d="M14 14v8M18 14v8" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"/></svg>
+                        </button>
+                    </div>
+                </div>
+
+                <div class="paper-scroll" id="paperScroll">
+                    <div class="letter-lines" id="letterLines"></div>
+                </div>
+                <div class="sprinkle-layer" id="sprinkleLayer" aria-hidden="true"></div>
+            </div>
+        </div>
+
+        <div class="keyboard-panel">
+            <div class="keyboard" id="keyboard" aria-label="Keyboard"></div>
+            <div class="font-size-bar">
+                <span class="a-small" aria-hidden="true">A</span>
+                <input class="font-slider" id="fontSlider" type="range" min="0.7" max="1.6" step="0.01" value="1" aria-label="Letter size">
+                <span class="a-large" aria-hidden="true">A</span>
+            </div>
+        </div>
+    </section>
+
+    <span class="sr-only" id="announcer" aria-live="polite"></span>
+
+    <div class="drawer-backdrop" id="drawerBackdrop" hidden></div>
+    <div class="drawer" id="drawer" role="dialog" aria-modal="true" aria-label="Menu" hidden>
+        <div class="drawer-view" id="view-menu">
+            <div class="drawer-header">
+                <span class="round-btn spacer" aria-hidden="true"></span>
+                <span class="drawer-title">Menu</span>
+                <button class="round-btn close-slot" id="menuCloseBtn" type="button" aria-label="Close menu">&#10005;</button>
+            </div>
+            <div class="menu-list">
+                <button class="menu-item" id="newPageBtn" type="button">
+                    <span class="menu-icon menu-icon--blue" aria-hidden="true">&#128196;</span>
+                    <span>New Page</span><span></span>
+                </button>
+                <button class="menu-item" id="saveBtn" type="button">
+                    <span class="menu-icon menu-icon--green" aria-hidden="true">&#128190;</span>
+                    <span>Save</span><span></span>
+                </button>
+                <button class="menu-item" id="colorsBtn" type="button">
+                    <span class="menu-icon menu-icon--purple" aria-hidden="true">&#127752;</span>
+                    <span>Colors</span><span class="menu-status" id="colorsStatus">B&amp;W</span>
+                </button>
+                <button class="menu-item" id="gotoVoiceBtn" type="button">
+                    <span class="menu-icon menu-icon--pink" aria-hidden="true">&#128266;</span>
+                    <span>Voice</span><span class="menu-status" id="voiceMenuStatus">On &#8250;</span>
+                </button>
+                <button class="menu-item" id="clearPageBtn" type="button">
+                    <span class="menu-icon menu-icon--orange" aria-hidden="true">&#128465;&#65039;</span>
+                    <span>Clear Page</span><span></span>
+                </button>
+                <button class="menu-item" id="gotoAboutBtn" type="button">
+                    <span class="menu-icon menu-icon--info" aria-hidden="true">&#8505;&#65039;</span>
+                    <span>About</span><span class="menu-status">&#8250;</span>
+                </button>
+            </div>
+        </div>
+
+        <div class="drawer-view" id="view-voice" hidden>
+            <div class="drawer-header">
+                <button class="round-btn back-slot" id="voiceBackBtn" type="button" aria-label="Back to menu">&#8592;</button>
+                <span class="drawer-title">Voice</span>
+                <span class="round-btn spacer" aria-hidden="true"></span>
+            </div>
+            <div class="settings-body">
+                <div class="persona-row">
+                    <button class="persona-card" id="personaGirlBtn" type="button" data-persona="girl">
+                        <span class="persona-check" aria-hidden="true">&#10003;</span>
+                        <span class="persona-avatar" aria-hidden="true">&#128119;</span>
+                        <span>Girl Voice</span>
+                    </button>
+                    <button class="persona-card" id="personaBoyBtn" type="button" data-persona="boy">
+                        <span class="persona-check" aria-hidden="true">&#10003;</span>
+                        <span class="persona-avatar" aria-hidden="true">&#128102;</span>
+                        <span>Boy Voice</span>
+                    </button>
+                </div>
+                <button class="voice-toggle-row" id="speechToggleRow" type="button">
+                    <span>&#128266; Speech Sounds</span>
+                    <span id="speechToggleStatus">On &#8250;</span>
+                </button>
+                <p class="voice-tip">&#11088; Tap any letter to hear the sound</p>
+            </div>
+        </div>
+
+        <div class="drawer-view" id="view-about" hidden>
+            <div class="drawer-header">
+                <button class="round-btn back-slot" id="aboutBackBtn" type="button" aria-label="Back to menu">&#8592;</button>
+                <span class="drawer-title">About</span>
+                <span class="round-btn spacer" aria-hidden="true"></span>
+            </div>
+            <div class="about-body">
+                <div class="about-emoji" aria-hidden="true">&#9999;&#65039;</div>
+                <h3>Letter Play Notepad</h3>
+                <p>A joyful place for little hands to practice letters, hear their sounds, and celebrate special words with sprinkles.</p>
+                <p>Made with love for young writers.</p>
+            </div>
+        </div>
+    </div>
+
+    <div class="modal-backdrop" id="clearBackdrop" hidden>
+        <div class="modal-card" role="alertdialog" aria-modal="true" aria-labelledby="clearTitle">
+            <div class="modal-icon" aria-hidden="true">
+                &#128465;&#65039;
+                <span class="spark spark--1">&#10024;</span>
+                <span class="spark spark--2">&#10024;</span>
+                <span class="spark spark--3">&#10024;</span>
+            </div>
+            <h2 id="clearTitle">Clear this page?</h2>
+            <p>This will remove everything.</p>
+            <div class="modal-actions">
+                <button class="modal-btn" id="clearCancelBtn" type="button">Cancel</button>
+                <button class="modal-btn modal-btn--danger" id="clearConfirmBtn" type="button">Yes, Clear</button>
+            </div>
+        </div>
+    </div>
+</main>
+
+<script>
+const SOUNDS = {
+    a:'aah', b:'buh', c:'kuh', d:'duh', e:'eh', f:'fff', g:'guh', h:'huh',
+    i:'ih', j:'juh', k:'kuh', l:'lll', m:'mmm', n:'nnn', o:'aw', p:'puh',
+    q:'kwuh', r:'rrr', s:'sss', t:'tuh', u:'uh', v:'vvv', w:'wuh',
+    x:'kss', y:'yuh', z:'zzz',
+    '+':'plus', '-':'minus', '=':'equals', '.':'dot', ',':'comma',
+    '!':'wow', '?':'question', '♥':'heart', '★':'star', '☺':'smiley'
+};
+
+const PALETTE = ['#ff716e', '#31a6ff', '#27c58a', '#7e68ff', '#ff9f2e', '#ff74b7', '#1fb7b1'];
+const MONO_COLOR = '#112d68';
+const alphabet = 'abcdefghijklmnopqrstuvwxyz'.split('');
+
+const QWERTY_ROWS = [
+    ['q', 'w', 'e', 'r', 't', 'y', 'u', 'i', 'o', 'p'],
+    ['a', 's', 'd', 'f', 'g', 'h', 'j', 'k', 'l'],
+    ['shift', 'z', 'x', 'c', 'v', 'b', 'n', 'm', 'backspace']
+];
+
+// Pen strokes per glyph, in writing order, on a 60x70 canvas (top y=6, baseline y=64)
+const GLYPH_STROKES = {
+    A: ['M30 6 L10 64', 'M30 6 L50 64', 'M18 43 L42 43'],
+    B: ['M13 6 L13 64', 'M13 6 L29 6 C45 6 45 34 29 34 L13 34', 'M13 34 L32 34 C50 34 50 64 32 64 L13 64'],
+    C: ['M48 16 C39 3 12 5 12 35 C12 65 39 67 48 54'],
+    D: ['M13 6 L13 64', 'M13 6 L25 6 C51 6 51 64 25 64 L13 64'],
+    E: ['M14 6 L14 64', 'M14 6 L46 6', 'M14 35 L40 35', 'M14 64 L46 64'],
+    F: ['M14 6 L14 64', 'M14 6 L46 6', 'M14 36 L40 36'],
+    G: ['M48 15 C39 3 12 5 12 35 C12 65 40 68 48 50', 'M31 42 L48 42 L48 50'],
+    H: ['M13 6 L13 64', 'M47 6 L47 64', 'M13 36 L47 36'],
+    I: ['M30 6 L30 64', 'M19 6 L41 6', 'M19 64 L41 64'],
+    J: ['M42 6 L42 49 C42 66 15 66 13 50'],
+    K: ['M13 6 L13 64', 'M46 6 L13 37', 'M13 37 L46 64'],
+    L: ['M15 6 L15 64 L46 64'],
+    M: ['M10 64 L10 6 L30 43 L50 6 L50 64'],
+    N: ['M12 64 L12 6 L48 64 L48 6'],
+    O: ['M30 6 A20 29 0 0 0 30 64 A20 29 0 0 0 30 6'],
+    P: ['M13 6 L13 64', 'M13 6 L30 6 C47 6 47 36 30 36 L13 36'],
+    Q: ['M30 6 A20 29 0 0 0 30 64 A20 29 0 0 0 30 6', 'M37 49 L50 65'],
+    R: ['M13 6 L13 64', 'M13 6 L30 6 C47 6 47 34 30 34 L13 34', 'M27 34 L47 64'],
+    S: ['M46 15 C38 3 13 4 13 19 C13 33 47 36 47 50 C47 66 19 67 13 54'],
+    T: ['M9 6 L51 6', 'M30 6 L30 64'],
+    U: ['M12 6 L12 45 C12 66 48 66 48 45 L48 6'],
+    V: ['M11 6 L30 64 L49 6'],
+    W: ['M8 6 L19 64 L30 24 L41 64 L52 6'],
+    X: ['M12 6 L48 64', 'M48 6 L12 64'],
+    Y: ['M11 6 L30 35', 'M49 6 L30 35 L30 64'],
+    Z: ['M12 6 L48 6 L12 64 L48 64'],
+    '1': ['M22 16 L32 6 L32 64'],
+    '2': ['M14 18 C14 2 46 2 46 20 C46 34 15 46 13 64 L47 64'],
+    '3': ['M14 14 C20 3 45 3 45 19 C45 32 28 34 25 34 C28 34 46 36 46 50 C46 66 20 67 13 55'],
+    '4': ['M35 6 L11 42 L49 42', 'M41 16 L41 64'],
+    '5': ['M44 6 L16 6 L14 32 C26 25 46 30 46 46 C46 65 19 67 12 54'],
+    '6': ['M43 10 C26 0 12 20 12 44 C12 64 46 66 46 49 C46 34 16 34 12 46'],
+    '7': ['M12 6 L48 6 L22 64', 'M18 36 L41 36'],
+    '8': ['M30 6 C13 6 13 34 30 35 C47 36 47 64 30 64 C13 64 13 36 30 35 C47 34 47 6 30 6'],
+    '9': ['M46 21 C46 4 14 4 14 21 C14 38 46 38 46 21', 'M46 21 L46 46 C46 60 34 66 23 60'],
+    '0': ['M30 6 A16 29 0 0 0 30 64 A16 29 0 0 0 30 6'],
+    '+': ['M30 20 L30 52', 'M14 36 L46 36'],
+    '-': ['M14 36 L46 36'],
+    '=': ['M14 28 L46 28', 'M14 44 L46 44'],
+    '.': ['M30 61 L30.5 61'],
+    ',': ['M31 54 C31 62 27 66 24 66'],
+    '!': ['M30 6 L30 44', 'M30 60 L30.5 60'],
+    '?': ['M14 18 C14 2 46 2 46 20 C46 34 30 32 30 44', 'M30 60 L30.5 60'],
+    '♥': ['M30 22 C24 8 8 12 8 26 C8 40 22 48 30 60 C38 48 52 40 52 26 C52 12 36 8 30 22'],
+    '★': ['M30 11 L46 60 L4 30 L56 30 L14 60 L30 11'],
+    '☺': ['M30 8 A26 28 0 0 0 30 64 A26 28 0 0 0 30 8', 'M21 28 L21.5 28', 'M39 28 L39.5 28', 'M18 42 C22 52 38 52 42 42']
+};
+
+const NUMBER_LAYER = ['1','2','3','4','5','6','7','8','9','0','+','-','=','.',',','!','?','♥','★','☺'];
+
+const SVG_NS = 'http://www.w3.org/2000/svg';
+const PEN_STROKE_PAD = 4;
+const penGlyphCache = {};
+const reducedMotion = window.matchMedia('(prefers-reduced-motion: reduce)');
+
+const state = {
+    entries: [],
+    sound: true,
+    layer: 'abc',
+    fontScale: 1,
+    voicePersona: 'girl',
+    colorMode: 'mono',
+    typingMode: 'instant'
+};
+
+const FONT_SCALE_MIN = 0.7;
+const FONT_SCALE_MAX = 1.6;
+
+const SETTINGS_KEY = 'letter-play-settings';
+
+function loadSettings() {
+    try {
+        const saved = JSON.parse(localStorage.getItem(SETTINGS_KEY));
+        if (!saved || typeof saved !== 'object') return;
+        if (typeof saved.sound === 'boolean') state.sound = saved.sound;
+        if (typeof saved.fontScale === 'number' && saved.fontScale >= FONT_SCALE_MIN && saved.fontScale <= FONT_SCALE_MAX) state.fontScale = saved.fontScale;
+        if (saved.voicePersona === 'girl' || saved.voicePersona === 'boy') state.voicePersona = saved.voicePersona;
+        if (saved.colorMode === 'mono' || saved.colorMode === 'color') state.colorMode = saved.colorMode;
+        if (saved.typingMode === 'instant' || saved.typingMode === 'delay') state.typingMode = saved.typingMode;
+    } catch (err) { /* storage unavailable or corrupt — keep defaults */ }
+}
+
+function saveSettings() {
+    try {
+        localStorage.setItem(SETTINGS_KEY, JSON.stringify({
+            sound: state.sound,
+            fontScale: state.fontScale,
+            voicePersona: state.voicePersona,
+            colorMode: state.colorMode,
+            typingMode: state.typingMode
+        }));
+    } catch (err) { /* storage unavailable — settings just won't persist */ }
+}
+
+const SPRINKLE_WORDS = new Set([
+    'yara', 'mama', 'papa', 'deep', 'deepraj', 'raj', 'khadka', 'deepa', 'dipa',
+    'sunil', 'anju', 'aashu', 'aasu', 'jay', 'nirmala', 'huttaraj', 'hutta',
+    'swornima', 'maya', 'liza', 'rajesh', 'kaka', 'niki', 'nikki', 'nikita',
+    'wouter', 'scotty', 'bobby', 'royce', 'aunty', 'uncle', 'opa', 'oma',
+    'grandfather', 'grandmother', 'grandma', 'grandpa', 'baby', 'broer',
+    'brother', 'sister', 'zus', 'dochter', 'zon', 'zoon', 'vader', 'moder', 'moeder', 'tante',
+    'love', 'family', 'nederland', 'netherlands', 'nepal', 'usa', 'california',
+    'scotland', 'amsterdam', 'navaraj', 'nabraj', 'prativa', 'rusna', 'didi',
+    'baini', 'vaia', 'saiyam', 'sudeep', 'sudip', 'sabina', 'binay', 'binita',
+    'sarisha', 'aarati', 'govinda', 'aayansh', 'milan', 'saida', 'rehan',
+    'mayra', 'aavan', 'buba', 'awesome'
+]);
+const SPRINKLE_PHRASES = new Set(['yara khadka']);
+const SPRINKLE_COLORS = PALETTE;
+const sprinkleLayer = document.getElementById('sprinkleLayer');
+
+function currentLineText() {
+    let text = '';
+    for (let i = state.entries.length - 1; i >= 0; i--) {
+        const e = state.entries[i];
+        if (e.kind === 'newline') break;
+        if (e.kind === 'space') text = ' ' + text;
+        else if (e.kind === 'letter') text = e.letter.toLowerCase() + text;
+    }
+    return text;
+}
+
+function matchSprinkleWordCount() {
+    const tokens = currentLineText().trim().split(/\s+/).filter(Boolean);
+    if (!tokens.length) return 0;
+    if (tokens.length >= 2 && SPRINKLE_PHRASES.has(tokens.slice(-2).join(' '))) return 2;
+    if (SPRINKLE_WORDS.has(tokens[tokens.length - 1])) return 1;
+    return 0;
+}
+
+function celebrateTrailingWords(wordCount) {
+    const idxs = [];
+    let boundariesSeen = 0;
+    for (let i = state.entries.length - 1; i >= 0; i--) {
+        const e = state.entries[i];
+        if (e.kind === 'newline') break;
+        if (e.kind === 'space') {
+            boundariesSeen++;
+            if (boundariesSeen >= wordCount) break;
+            continue;
+        }
+        if (e.kind === 'letter') idxs.unshift(i);
+    }
+    idxs.forEach((idx, pos) => {
+        state.entries[idx].celebrate = true;
+        state.entries[idx].color = SPRINKLE_COLORS[pos % SPRINKLE_COLORS.length];
+    });
+}
+
+function spawnSprinkles() {
+    if (reducedMotion.matches || !sprinkleLayer) return;
+    const height = sprinkleLayer.clientHeight || 300;
+    for (let i = 0; i < 40; i++) {
+        const piece = document.createElement('span');
+        piece.className = 'sprinkle';
+        const size = 6 + Math.random() * 7;
+        const duration = 900 + Math.random() * 700;
+        const delay = Math.random() * 250;
+        const spin = (Math.random() > 0.5 ? 1 : -1) * (200 + Math.random() * 400);
+        piece.style.left = (Math.random() * 100) + '%';
+        piece.style.width = size + 'px';
+        piece.style.height = (size * 1.4) + 'px';
+        piece.style.background = SPRINKLE_COLORS[Math.floor(Math.random() * SPRINKLE_COLORS.length)];
+        piece.style.setProperty('--fall-distance', (height + 60) + 'px');
+        piece.style.setProperty('--spin', spin + 'deg');
+        piece.style.animationDuration = duration + 'ms';
+        piece.style.animationDelay = delay + 'ms';
+        sprinkleLayer.appendChild(piece);
+        setTimeout(() => piece.remove(), duration + delay + 80);
+    }
+}
+
+const keyboard = document.getElementById('keyboard');
+const lines = document.getElementById('letterLines');
+const scrollBox = document.getElementById('paperScroll');
+const notepad = document.getElementById('notepad');
+const soundQuickBtn = document.getElementById('soundQuickBtn');
+const clearQuickBtn = document.getElementById('clearQuickBtn');
+const delayQuickBtn = document.getElementById('delayQuickBtn');
+
+const menuBtn = document.getElementById('menuBtn');
+const drawer = document.getElementById('drawer');
+const drawerBackdrop = document.getElementById('drawerBackdrop');
+const menuCloseBtn = document.getElementById('menuCloseBtn');
+
+const newPageBtn = document.getElementById('newPageBtn');
+const saveBtn = document.getElementById('saveBtn');
+const colorsBtn = document.getElementById('colorsBtn');
+const colorsStatus = document.getElementById('colorsStatus');
+const gotoVoiceBtn = document.getElementById('gotoVoiceBtn');
+const clearPageBtn = document.getElementById('clearPageBtn');
+const gotoAboutBtn = document.getElementById('gotoAboutBtn');
+const voiceMenuStatus = document.getElementById('voiceMenuStatus');
+
+const fontSlider = document.getElementById('fontSlider');
+
+const voiceBackBtn = document.getElementById('voiceBackBtn');
+const personaGirlBtn = document.getElementById('personaGirlBtn');
+const personaBoyBtn = document.getElementById('personaBoyBtn');
+const speechToggleRow = document.getElementById('speechToggleRow');
+const speechToggleStatus = document.getElementById('speechToggleStatus');
+
+const aboutBackBtn = document.getElementById('aboutBackBtn');
+
+const clearBackdrop = document.getElementById('clearBackdrop');
+const clearCancelBtn = document.getElementById('clearCancelBtn');
+const clearConfirmBtn = document.getElementById('clearConfirmBtn');
+
+const announcer = document.getElementById('announcer');
+let toastEl = null;
+let toastTimer = null;
+
+function showToast(message, spokenMessage) {
+    if (!toastEl) {
+        toastEl = document.createElement('div');
+        toastEl.className = 'toast';
+        toastEl.setAttribute('aria-hidden', 'true');
+        document.body.appendChild(toastEl);
+    }
+    toastEl.textContent = message;
+    toastEl.classList.add('show');
+    clearTimeout(toastTimer);
+    toastTimer = setTimeout(() => toastEl.classList.remove('show'), 2200);
+    announce(spokenMessage || message);
+}
+
+function announce(text) {
+    announcer.textContent = '';
+    requestAnimationFrame(() => { announcer.textContent = text; });
+}
+
+function initKeyboard() {
+    keyboard.innerHTML = '';
+    const onAbc = state.layer === 'abc';
+
+    if (onAbc) {
+        QWERTY_ROWS.forEach(row => {
+            const rowEl = document.createElement('div');
+            rowEl.className = 'kb-row';
+            row.forEach(code => rowEl.appendChild(buildKeyEl(code, true)));
+            keyboard.appendChild(rowEl);
+        });
+    } else {
+        const rowEl = document.createElement('div');
+        rowEl.className = 'kb-row kb-row--wrap';
+        NUMBER_LAYER.forEach(code => rowEl.appendChild(buildKeyEl(code, false)));
+        keyboard.appendChild(rowEl);
+    }
+
+    const actionRow = document.createElement('div');
+    actionRow.className = 'kb-row';
+    actionRow.appendChild(makeKey(onAbc ? '123' : 'ABC', 'layer', 'key-action key-toggle', onAbc ? 'Show numbers and symbols' : 'Show letters'));
+    if (!onAbc) actionRow.appendChild(makeKey('⌫', 'backspace', 'key-action key-backspace', 'Delete last letter'));
+    actionRow.appendChild(makeKey('space', 'space', 'key-action key-space', 'Space'));
+    actionRow.appendChild(makeKey('Enter ⏎', 'enter', 'key-action key-enter', 'New line'));
+    keyboard.appendChild(actionRow);
+}
+
+function buildKeyEl(code, isLetterLayer) {
+    if (code === 'shift') return makeKey('⇧', 'shift', 'key-shift', 'Shift');
+    if (code === 'backspace') return makeKey('⌫', 'backspace', 'key-backspace', 'Delete last letter');
+    const label = isLetterLayer ? code.toUpperCase() : code;
+    const aria = isLetterLayer ? 'Letter ' + label : 'Key ' + (SOUNDS[code] || code);
+    return makeKey(label, code, '', aria);
+}
+
+function makeKey(label, action, extraClass, ariaLabel) {
+    const key = document.createElement('button');
+    key.className = ('key ' + extraClass).trim();
+    key.type = 'button';
+    key.textContent = label;
+    key.dataset.key = action;
+    key.setAttribute('aria-label', ariaLabel);
+    key.addEventListener('click', () => handleKeyAction(action, key));
+    return key;
+}
+
+function handleKeyAction(action, keyEl) {
+    if (action === 'layer') {
+        state.layer = state.layer === 'abc' ? '123' : 'abc';
+        initKeyboard();
+        return;
+    }
+    if (action === 'shift') {
+        pulseKey('shift', keyEl);
+        return;
+    }
+    if (action === 'backspace') {
+        deleteLastEntry();
+        pulseKey('backspace', keyEl);
+        return;
+    }
+    if (action === 'space') { handleTypingInput('space', null, keyEl); return; }
+    if (action === 'enter') { handleTypingInput('newline', null, keyEl); return; }
+    handleTypingInput('letter', action, keyEl);
+}
+
+function deleteLastEntry() {
+    state.entries.pop();
+    render();
+}
+
+let pendingStrokeTimeouts = [];
+const TYPING_DELAY_MS = 1000;
+
+function handleTypingInput(kind, letter, keyEl) {
+    pulseKey(kind === 'letter' ? letter : kind === 'space' ? 'space' : 'enter', keyEl);
+    if (state.typingMode === 'delay') {
+        const timeoutId = setTimeout(() => {
+            pendingStrokeTimeouts = pendingStrokeTimeouts.filter(id => id !== timeoutId);
+            addStroke(kind, letter);
+        }, TYPING_DELAY_MS);
+        pendingStrokeTimeouts.push(timeoutId);
+    } else {
+        addStroke(kind, letter);
+    }
+}
+
+function clearNotepad(message, spokenMessage) {
+    pendingStrokeTimeouts.forEach(id => clearTimeout(id));
+    pendingStrokeTimeouts = [];
+    state.entries = [];
+    render();
+    if ('speechSynthesis' in window) window.speechSynthesis.cancel();
+    showToast(message || 'Cleared! ✨', spokenMessage || 'Notepad cleared');
+}
+
+function addStroke(kind, letter) {
+    const glyphChar = kind === 'letter' ? String(letter).toUpperCase() : null;
+    if (kind === 'letter' && !GLYPH_STROKES[glyphChar]) return;
+    const entry = {
+        kind,
+        id: Date.now() + '-' + Math.random().toString(16).slice(2)
+    };
+    if (kind === 'letter') {
+        entry.letter = glyphChar;
+        entry.tilt = (Math.random() * 7 - 3.5).toFixed(2) + 'deg';
+        entry.color = PALETTE[state.entries.filter(e => e.kind === 'letter').length % PALETTE.length];
+    }
+    state.entries.push(entry);
+    render(entry.id);
+
+    if (pageIsFull()) {
+        state.entries.pop();
+        render();
+        nudgeFullPage();
+        return;
+    }
+
+    if (kind === 'letter') {
+        speakEntry(letter);
+        announce(glyphChar);
+        const sprinkleWordCount = matchSprinkleWordCount();
+        if (sprinkleWordCount > 0) {
+            celebrateTrailingWords(sprinkleWordCount);
+            render();
+            spawnSprinkles();
+        }
+    }
+}
+
+function pageIsFull() {
+    // clientHeight can be 0 mid-load (fonts/layout settling) — never reject input then
+    return scrollBox.clientHeight > 0 && scrollBox.scrollHeight > scrollBox.clientHeight + 1;
+}
+
+function nudgeFullPage() {
+    notepad.classList.remove('is-full');
+    void notepad.offsetWidth;
+    notepad.classList.add('is-full');
+    setTimeout(() => notepad.classList.remove('is-full'), 320);
+    showToast('Page is full — tap \u{1F5D1}️ Clear', 'The page is full. Tap clear to start a new page.');
+}
+
+// Measure the natural width of each pen letter once, so narrow letters (I, J, L)
+// don't get boxed into a fixed width
+function measurePenGlyphs() {
+    const stage = document.createElementNS(SVG_NS, 'svg');
+    stage.setAttribute('style', 'position:absolute; left:-9999px; top:0; width:100px; height:100px; visibility:hidden;');
+    document.body.appendChild(stage);
+    Object.keys(GLYPH_STROKES).forEach(letter => {
+        const group = document.createElementNS(SVG_NS, 'g');
+        GLYPH_STROKES[letter].forEach(d => {
+            const path = document.createElementNS(SVG_NS, 'path');
+            path.setAttribute('d', d);
+            group.appendChild(path);
+        });
+        stage.appendChild(group);
+        try {
+            const box = group.getBBox();
+            penGlyphCache[letter] = { x: box.x - PEN_STROKE_PAD, w: box.width + PEN_STROKE_PAD * 2 };
+        } catch (err) {
+            penGlyphCache[letter] = { x: 0, w: 60 };
+        }
+        stage.removeChild(group);
+    });
+    document.body.removeChild(stage);
+}
+
+function buildPenLetter(entry) {
+    const span = document.createElement('span');
+    span.className = 'written-letter pen-letter';
+    const displayColor = entry.celebrate ? entry.color : (state.colorMode === 'color' ? entry.color : MONO_COLOR);
+    span.style.setProperty('--letter-color', displayColor);
+    span.style.setProperty('--tilt', entry.tilt);
+    const glyph = penGlyphCache[entry.letter] || { x: 0, w: 60 };
+    const svg = document.createElementNS(SVG_NS, 'svg');
+    svg.setAttribute('viewBox', glyph.x + ' 0 ' + glyph.w + ' 70');
+    svg.setAttribute('aria-hidden', 'true');
+    const paths = (GLYPH_STROKES[entry.letter] || []).map(d => {
+        const path = document.createElementNS(SVG_NS, 'path');
+        path.setAttribute('d', d);
+        svg.appendChild(path);
+        return path;
+    });
+    span.appendChild(svg);
+    return { span, paths };
+}
+
+// Draw the strokes one after another, like a pen writing
+function animateStrokes(paths) {
+    if (reducedMotion.matches || !paths.length) return;
+    const SPEED = 260;        // path units per second
+    const PEN_LIFT = 70;      // pause between strokes, ms
+    let delay = 40;
+    paths.forEach(path => {
+        let length;
+        try { length = path.getTotalLength(); } catch (err) { return; }
+        path.style.strokeDasharray = length;
+        const duration = Math.max(140, (length / SPEED) * 1000);
+        path.animate(
+            [{ strokeDashoffset: length }, { strokeDashoffset: 0 }],
+            { duration, delay, easing: 'ease-in-out', fill: 'both' }
+        );
+        delay += duration + PEN_LIFT;
+    });
+}
+
+function render(newId) {
+    lines.innerHTML = '';
+    state.entries.forEach(entry => {
+        if (entry.kind === 'newline') {
+            lines.appendChild(document.createElement('br'));
+            return;
+        }
+        if (entry.kind === 'space') {
+            const gap = document.createElement('span');
+            gap.className = 'written-space';
+            lines.appendChild(gap);
+            return;
+        }
+        const pen = buildPenLetter(entry);
+        lines.appendChild(pen.span);
+        if (entry.id === newId) animateStrokes(pen.paths);
+    });
+    const caret = document.createElement('span');
+    caret.className = 'caret';
+    caret.setAttribute('aria-hidden', 'true');
+    lines.appendChild(caret);
+}
+
+function pulseKey(action, providedKey) {
+    const key = providedKey || keyboard.querySelector('[data-key="' + action + '"]');
+    if (!key) return;
+    key.classList.remove('active');
+    void key.offsetWidth;
+    key.classList.add('active');
+    setTimeout(() => key.classList.remove('active'), 150);
+}
+
+const VOICE_HINTS = {
+    girl: ['female', 'woman', 'girl', 'samantha', 'victoria', 'zira', 'susan', 'karen', 'moira', 'tessa', 'fiona'],
+    boy: ['male', 'man', 'boy', 'daniel', 'alex', 'fred', 'david', 'mark', 'george']
+};
+
+function pickVoiceFor(persona) {
+    if (!('speechSynthesis' in window)) return null;
+    const voices = window.speechSynthesis.getVoices() || [];
+    const hints = VOICE_HINTS[persona] || [];
+    return voices.find(v => hints.some(h => v.name.toLowerCase().includes(h))) || null;
+}
+
+function speakEntry(letter) {
+    if (!state.sound || !('speechSynthesis' in window)) return;
+    window.speechSynthesis.cancel();
+    const text = SOUNDS[letter] || letter;
+    const utterance = new SpeechSynthesisUtterance(text);
+    utterance.lang = 'en-US';
+    const persona = state.voicePersona === 'boy' ? 'boy' : 'girl';
+    utterance.rate = persona === 'boy' ? .84 : .88;
+    utterance.pitch = persona === 'boy' ? .85 : 1.3;
+    const voice = pickVoiceFor(persona);
+    if (voice) utterance.voice = voice;
+    window.speechSynthesis.speak(utterance);
+}
+
+/* ---------- Drawer navigation ---------- */
+
+const drawerViews = {
+    menu: document.getElementById('view-menu'),
+    voice: document.getElementById('view-voice'),
+    about: document.getElementById('view-about')
+};
+
+function showDrawerView(name, focusEl) {
+    Object.entries(drawerViews).forEach(([key, el]) => { el.hidden = key !== name; });
+    if (focusEl) focusEl.focus();
+}
+
+function trapFocus(container, event) {
+    const focusables = Array.from(container.querySelectorAll('button, [href], input, select, textarea, [tabindex]:not([tabindex="-1"])'))
+        .filter(el => el.offsetParent !== null);
+    if (!focusables.length) return;
+    const first = focusables[0];
+    const last = focusables[focusables.length - 1];
+    if (event.shiftKey && document.activeElement === first) {
+        event.preventDefault();
+        last.focus();
+    } else if (!event.shiftKey && document.activeElement === last) {
+        event.preventDefault();
+        first.focus();
+    }
+}
+
+function openDrawer() {
+    showDrawerView('menu');
+    drawerBackdrop.hidden = false;
+    drawer.hidden = false;
+    menuBtn.setAttribute('aria-expanded', 'true');
+    requestAnimationFrame(() => {
+        drawerBackdrop.classList.add('show');
+        drawer.classList.add('show');
+    });
+    menuCloseBtn.focus();
+}
+
+function closeDrawer() {
+    drawerBackdrop.classList.remove('show');
+    drawer.classList.remove('show');
+    menuBtn.setAttribute('aria-expanded', 'false');
+    setTimeout(() => {
+        drawerBackdrop.hidden = true;
+        drawer.hidden = true;
+        showDrawerView('menu');
+    }, 180);
+    menuBtn.focus();
+}
+
+function isDrawerOpen() { return !drawer.hidden; }
+
+menuBtn.addEventListener('click', openDrawer);
+menuCloseBtn.addEventListener('click', closeDrawer);
+drawerBackdrop.addEventListener('click', closeDrawer);
+
+gotoVoiceBtn.addEventListener('click', () => showDrawerView('voice', voiceBackBtn));
+gotoAboutBtn.addEventListener('click', () => showDrawerView('about', aboutBackBtn));
+voiceBackBtn.addEventListener('click', () => showDrawerView('menu', gotoVoiceBtn));
+aboutBackBtn.addEventListener('click', () => showDrawerView('menu', gotoAboutBtn));
+
+newPageBtn.addEventListener('click', () => {
+    clearNotepad('New page ready! \u{1F4C4}');
+    closeDrawer();
+});
+
+function getFullNotepadText() {
+    let text = '';
+    state.entries.forEach(e => {
+        if (e.kind === 'newline') text += '\n';
+        else if (e.kind === 'space') text += ' ';
+        else if (e.kind === 'letter') text += e.letter;
+    });
+    return text;
+}
+
+saveBtn.addEventListener('click', () => {
+    const text = getFullNotepadText();
+    if (!text.trim()) { showToast('Nothing to save yet'); return; }
+    try {
+        const blob = new Blob([text], { type: 'text/plain' });
+        const url = URL.createObjectURL(blob);
+        const a = document.createElement('a');
+        a.href = url;
+        a.download = 'letter-play-notepad.txt';
+        document.body.appendChild(a);
+        a.click();
+        document.body.removeChild(a);
+        URL.revokeObjectURL(url);
+        showToast('Saved! \u{1F4BE}');
+        closeDrawer();
+    } catch (err) {
+        showToast('Could not save right now');
+    }
+});
+
+clearPageBtn.addEventListener('click', () => {
+    closeDrawer();
+    openClearModal();
+});
+
+/* ---------- Colors ---------- */
+
+function syncColorUI() {
+    const isColor = state.colorMode === 'color';
+    colorsStatus.textContent = isColor ? 'Rainbow' : 'B&W';
+    colorsBtn.setAttribute('aria-pressed', String(isColor));
+}
+
+colorsBtn.addEventListener('click', () => {
+    state.colorMode = state.colorMode === 'color' ? 'mono' : 'color';
+    syncColorUI();
+    saveSettings();
+    render();
+});
+
+/* ---------- Font size ---------- */
+
+function setFontScale(value) {
+    const rounded = Math.round(value * 100) / 100;
+    state.fontScale = Math.min(FONT_SCALE_MAX, Math.max(FONT_SCALE_MIN, rounded));
+    document.documentElement.style.setProperty('--font-scale', state.fontScale);
+    fontSlider.value = state.fontScale;
+    fontSlider.style.setProperty('--fill', (((state.fontScale - FONT_SCALE_MIN) / (FONT_SCALE_MAX - FONT_SCALE_MIN)) * 100) + '%');
+    saveSettings();
+}
+
+fontSlider.addEventListener('input', () => setFontScale(parseFloat(fontSlider.value)));
+
+/* ---------- Voice ---------- */
+
+function syncVoiceUI() {
+    const isGirl = state.voicePersona === 'girl';
+    personaGirlBtn.classList.toggle('selected', isGirl);
+    personaBoyBtn.classList.toggle('selected', !isGirl);
+    personaGirlBtn.setAttribute('aria-pressed', String(isGirl));
+    personaBoyBtn.setAttribute('aria-pressed', String(!isGirl));
+    const statusText = state.sound ? 'On ›' : 'Off ›';
+    speechToggleStatus.textContent = statusText;
+    voiceMenuStatus.textContent = statusText;
+    voiceMenuStatus.classList.toggle('is-off', !state.sound);
+    speechToggleRow.setAttribute('aria-pressed', String(state.sound));
+    soundQuickBtn.classList.toggle('is-off', !state.sound);
+    soundQuickBtn.setAttribute('aria-label', state.sound ? 'Sound on' : 'Sound off');
+    soundQuickBtn.setAttribute('aria-pressed', String(state.sound));
+}
+
+personaGirlBtn.addEventListener('click', () => {
+    state.voicePersona = 'girl';
+    syncVoiceUI();
+    saveSettings();
+});
+
+personaBoyBtn.addEventListener('click', () => {
+    state.voicePersona = 'boy';
+    syncVoiceUI();
+    saveSettings();
+});
+
+function toggleSound() {
+    state.sound = !state.sound;
+    syncVoiceUI();
+    saveSettings();
+    if (!state.sound && 'speechSynthesis' in window) window.speechSynthesis.cancel();
+}
+
+speechToggleRow.addEventListener('click', toggleSound);
+soundQuickBtn.addEventListener('click', toggleSound);
+
+/* ---------- Typing delay ---------- */
+
+function syncTypingModeUI() {
+    const isDelay = state.typingMode === 'delay';
+    delayQuickBtn.classList.toggle('is-active', isDelay);
+    delayQuickBtn.setAttribute('aria-pressed', String(isDelay));
+    delayQuickBtn.setAttribute('aria-label', isDelay ? 'Delay typing: on' : 'Instant typing');
+}
+
+delayQuickBtn.addEventListener('click', () => {
+    state.typingMode = state.typingMode === 'delay' ? 'instant' : 'delay';
+    syncTypingModeUI();
+    saveSettings();
+    showToast(state.typingMode === 'delay' ? 'Delay typing on ⏱️' : 'Instant typing');
+});
+
+/* ---------- Clear confirm modal ---------- */
+
+function openClearModal() {
+    clearBackdrop.hidden = false;
+    requestAnimationFrame(() => clearBackdrop.classList.add('show'));
+    clearConfirmBtn.focus();
+}
+
+function closeClearModal() {
+    clearBackdrop.classList.remove('show');
+    setTimeout(() => { clearBackdrop.hidden = true; }, 180);
+    clearQuickBtn.focus();
+}
+
+function isClearModalOpen() { return !clearBackdrop.hidden; }
+
+clearQuickBtn.addEventListener('click', openClearModal);
+clearCancelBtn.addEventListener('click', closeClearModal);
+clearBackdrop.addEventListener('click', event => {
+    if (event.target === clearBackdrop) closeClearModal();
+});
+clearConfirmBtn.addEventListener('click', () => {
+    clearNotepad();
+    closeClearModal();
+});
+
+/* ---------- Global keyboard ---------- */
+
+window.addEventListener('keydown', event => {
+    if (event.repeat) return;
+
+    if (event.key === 'Escape') {
+        if (isClearModalOpen()) closeClearModal();
+        else if (isDrawerOpen()) closeDrawer();
+        return;
+    }
+
+    if (isClearModalOpen()) {
+        if (event.key === 'Tab') trapFocus(document.querySelector('.modal-card'), event);
+        return;
+    }
+    if (isDrawerOpen()) {
+        if (event.key === 'Tab') trapFocus(drawer, event);
+        return;
+    }
+
+    const key = event.key.toLowerCase();
+    const noMods = !event.ctrlKey && !event.metaKey && !event.altKey;
+    if (alphabet.includes(key) && noMods) {
+        event.preventDefault();
+        handleTypingInput('letter', key);
+    } else if (event.key.length === 1 && GLYPH_STROKES[event.key.toUpperCase()] && noMods) {
+        event.preventDefault();
+        handleTypingInput('letter', event.key);
+    } else if (event.key === ' ' || event.code === 'Space') {
+        event.preventDefault();
+        handleTypingInput('space');
+    } else if (event.key === 'Enter') {
+        event.preventDefault();
+        handleTypingInput('newline');
+    } else if (event.key === 'Backspace') {
+        deleteLastEntry();
+        pulseKey('backspace');
+    }
+});
+
+loadSettings();
+measurePenGlyphs();
+initKeyboard();
+render();
+setFontScale(state.fontScale);
+syncVoiceUI();
+syncColorUI();
+syncTypingModeUI();
+</script>
+
+</body></html>
