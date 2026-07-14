@@ -1115,8 +1115,8 @@ const state = {
     fontScale: 0.46,
     autoShrink: 1,
     voicePersona: 'typewriter',
-    colorMode: 'mono',
-    typingMode: 'delay'
+    colorMode: 'color',
+    typingMode: 'instant'
 };
 
 const FONT_SCALE_MIN = 0.175;
@@ -1159,7 +1159,7 @@ const SPRINKLE_WORDS = new Set([
     'scotland', 'amsterdam', 'navaraj', 'nabraj', 'prativa', 'rusna', 'didi',
     'baini', 'vaia', 'saiyam', 'sudeep', 'sudip', 'sabina', 'binay', 'binita',
     'sarisha', 'aarati', 'govinda', 'aayansh', 'milan', 'saida', 'rehan',
-    'mayra', 'aavan', 'buba', 'awesome'
+    'mayra', 'aavan', 'buba', 'awesome', 'mother', 'thapa', 'aama', 'ba'
 ]);
 const SPRINKLE_PHRASES = new Set(['yara khadka']);
 const SPRINKLE_COLORS = PALETTE;
@@ -1706,10 +1706,10 @@ function typewriterOutput(ctx, holdMs) {
    Frequencies come from a diatonic (C-major-style) scale built to stay
    inside the 90–300 Hz range. Degree 0 is the tonic (~100 Hz); positive
    degrees step up the scale, negative step down.
-   Ten classic, centuries-old nursery rhyme tunes (simplified to their basic
+   Eight classic nursery rhyme tunes (simplified to their basic
    melodic contour) are queued up one after another — every keystroke plays
    the next note, so typing "performs" the tunes in sequence, looping back
-   to the first once all ten have played through. */
+   to the first once all eight have played through. */
 
 const MELODY_BASE_HZ = 100;
 const MAJOR_SCALE_SEMITONES = [0, 2, 4, 5, 7, 9, 11]; // C D E F G A B
@@ -1728,16 +1728,12 @@ const NURSERY_SONGS = [
       notes: [2,1,0,1,2,2,2, 1,1,1, 2,4,4, 2,1,0,1,2,2,2, 2,1,1,2,1,0] },
     { name: 'Row Row Row Your Boat',
       notes: [0,0,0,1,2, 2,1,2,3,4, 7,7,7,4,4,4, 2,2,2,0,0,0, 4,3,2,1,0] },
-    { name: 'Hot Cross Buns',
-      notes: [2,1,0, 2,1,0, 0,0,0,0,1,1,1,1, 2,1,0] },
     { name: 'London Bridge',
       notes: [4,5,4,3,2,3,4, 1,2,3,2,3,4, 4,5,4,3,2,3,4,1] },
-    { name: 'Frère Jacques',
-      notes: [0,1,2,0, 0,1,2,0, 2,3,4, 2,3,4, 4,5,4,3,2,0, 4,5,4,3,2,0, 0,-3,0, 0,-3,0] },
     { name: 'Old MacDonald',
       notes: [0,0,0,4,5,5,4, 2,2,1,1,0, 4,0,0,0,4,5,5,4, 2,2,1,1,0] },
-    { name: 'This Old Man',
-      notes: [4,4,4,2, 4,3,2, 0,0,1,1,2,2,4] },
+    { name: 'BINGO',
+      notes: [0,0,4,4,5,5,4, 3,3,2,2,1,1,0, 4,4,5,5,4, 3,3,2,2,1, 0,4,3,2,1,0] },
     { name: 'Rain Rain Go Away',
       notes: [2,2,2,0, 1,2,2,2,1, 0,0,0] },
     { name: 'Itsy Bitsy Spider',
@@ -1767,16 +1763,16 @@ function resetMelody() {
 // Ten duration/loudness "feels" a note can be played with — decoupled from
 // pitch now that pitch comes from the melody above.
 const TYPEWRITER_CLACKS = [
-    { dur: .52, gain: .95 },
-    { dur: .48, gain: .88 },
-    { dur: .46, gain: 1.00 },
-    { dur: .42, gain: .82 },
-    { dur: .40, gain: .93 },
-    { dur: .38, gain: .88 },
-    { dur: .34, gain: .92 },
-    { dur: .32, gain: .80 },
-    { dur: .30, gain: 1.00 },
-    { dur: .28, gain: .90 }
+    { dur: 2.08, gain: .95 },
+    { dur: 1.92, gain: .88 },
+    { dur: 1.84, gain: 1.00 },
+    { dur: 1.68, gain: .82 },
+    { dur: 1.60, gain: .93 },
+    { dur: 1.52, gain: .88 },
+    { dur: 1.36, gain: .92 },
+    { dur: 1.28, gain: .80 },
+    { dur: 1.20, gain: 1.00 },
+    { dur: 1.12, gain: .90 }
 ];
 
 let lastClackIndex = -1;
