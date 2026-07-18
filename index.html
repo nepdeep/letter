@@ -1420,6 +1420,7 @@ function clearNotepad(message, spokenMessage) {
     state.entries = [];
     state.autoShrink = 1;
     resetMelody();
+    dampRingingClacks();
     applyEffectiveFontScale();
     render();
     if ('speechSynthesis' in window) window.speechSynthesis.cancel();
@@ -1622,7 +1623,13 @@ function speakEntry(letter) {
    real object clacking in a small room rather than a harsh digital blip.
    Ten hand-tuned variations (plus per-play jitter and subtle stereo drift)
    keep every keystroke sounding a little different, like an actual
-   mechanical machine. */
+   mechanical machine.
+
+   Ring & damp: every note is scheduled with a LONG singing tail (several
+   seconds), like a piano string left undamped — so the last letter a child
+   types fades away very, very slowly. The moment the NEXT key lands, the
+   still-ringing note is quickly (but click-free) damped, so fast typing
+   stays tight and percussive while the final stroke always sings out. */
 
 let typewriterAudioCtx = null;
 let typewriterMasterGain = null;
@@ -1698,6 +1705,50 @@ function typewriterOutput(ctx, holdMs) {
     panner.connect(typewriterMasterGain);
     setTimeout(() => { try { panner.disconnect(); } catch (err) { /* already gone */ } }, holdMs || 250);
     return panner;
+}
+
+/* ---------- Ring & damp ----------
+   Notes that are still singing live here. When a new keystroke arrives,
+   dampRingingClacks() cancels each note's slow scheduled fade and replaces
+   it with a quick ramp to silence — an accelerated decay, like a piano
+   damper falling onto the string. If no key follows, the scheduled
+   multi-second tail simply plays out on its own. */
+
+const CLACK_DAMP_SECONDS = 0.14;  // how fast a ringing note dies once the next key lands
+const CLACK_STRIKE_SECONDS = 0.4; // initial strike decay before the long tail takes over
+const CLACK_TAIL_FLOOR = 0.0001;  // "silence" target (exponential ramps can't reach 0)
+
+let ringingClacks = [];
+
+function dampRingingClacks() {
+    if (!typewriterAudioCtx || !ringingClacks.length) return;
+    const now = typewriterAudioCtx.currentTime;
+    ringingClacks.forEach(note => {
+        note.gains.forEach(gainNode => {
+            const p = gainNode.gain;
+            try {
+                if (typeof p.cancelAndHoldAtTime === 'function') {
+                    // Freezes the envelope at its current level so the quick
+                    // fade starts exactly where the slow one left off.
+                    p.cancelAndHoldAtTime(now);
+                    p.exponentialRampToValueAtTime(CLACK_TAIL_FLOOR, now + CLACK_DAMP_SECONDS);
+                } else {
+                    // Fallback (e.g. Firefox): read the current automated
+                    // value, pin it, then fade — same result, no click.
+                    const current = Math.max(p.value, CLACK_TAIL_FLOOR);
+                    p.cancelScheduledValues(now);
+                    p.setValueAtTime(current, now);
+                    p.exponentialRampToValueAtTime(CLACK_TAIL_FLOOR, now + CLACK_DAMP_SECONDS);
+                }
+            } catch (err) { /* note may already be gone */ }
+        });
+        // Free the oscillators shortly after the fast fade instead of letting
+        // them run silently to the end of the original long tail.
+        note.oscs.forEach(osc => {
+            try { osc.stop(now + CLACK_DAMP_SECONDS + 0.05); } catch (err) { /* already stopped */ }
+        });
+    });
+    ringingClacks = [];
 }
 
 // 10 distinct key-clack "personalities" — each key press picks one at random.
@@ -1785,18 +1836,24 @@ function pickClackVariation() {
     return TYPEWRITER_CLACKS[idx];
 }
 
-// This envelope is copied from the Timer app's sine chime (playTone): a
-// quick 0.05s linear rise to peak, then an exponential decay down to near-
-// silence — applied here per keystroke, with pitch taken from the current
-// nursery rhyme melody note.
+// Envelope: a quick 0.05s linear rise to peak (borrowed from the Timer
+// app's sine chime), a short "strike" decay, then a LONG singing tail that
+// fades very, very slowly — pitch taken from the current nursery rhyme
+// melody note. The tail only plays out in full when no key follows; the
+// next keystroke damps it early via dampRingingClacks().
 function playKeyClack(strength) {
     const ctx = getTypewriterAudioCtx();
     if (!ctx) return;
+    dampRingingClacks(); // a new key landed — hurry the previous note's decay
     const v = pickClackVariation();
     const amp = (strength == null ? 1 : strength);
     const now = ctx.currentTime;
-    const out = typewriterOutput(ctx, Math.ceil(v.dur * 1000) + 120);
+    // Each variation's dur now stretches the ring, so strokes still have
+    // personality: tails land in the ~4.9–5.9 second range.
+    const ringDur = 3.8 + v.dur;
+    const out = typewriterOutput(ctx, Math.ceil(ringDur * 1000) + 150);
     const freq = nextMelodyFreq();
+    const note = { gains: [], oscs: [] };
 
     // The melody fundamental lives at 90–300 Hz, which small phone/laptop
     // speakers physically can't reproduce well — and a lone pure sine has no
@@ -1813,18 +1870,34 @@ function playKeyClack(strength) {
         const gain = ctx.createGain();
         osc.type = 'sine';
         osc.frequency.setValueAtTime(freq * pt.mult, now);
+        const peak = pt.level * v.gain * amp;
         gain.gain.setValueAtTime(0, now);
-        gain.gain.linearRampToValueAtTime(pt.level * v.gain * amp, now + 0.05);
-        gain.gain.exponentialRampToValueAtTime(0.001, now + v.dur);
+        gain.gain.linearRampToValueAtTime(peak, now + 0.05);
+        // Two-stage decay: a fast drop for the percussive strike, then a
+        // long exponential tail that lets the note hum away almost
+        // imperceptibly — unless the next keystroke damps it first.
+        gain.gain.exponentialRampToValueAtTime(peak * 0.32, now + 0.05 + CLACK_STRIKE_SECONDS);
+        gain.gain.exponentialRampToValueAtTime(CLACK_TAIL_FLOOR, now + ringDur);
         osc.connect(gain).connect(out);
         osc.start(now);
-        osc.stop(now + v.dur + 0.1);
+        osc.stop(now + ringDur + 0.1);
+        note.gains.push(gain);
+        note.oscs.push(osc);
     });
+
+    // Track the note while it sings; drop it from the registry once its
+    // tail ends naturally (damping also fires 'ended' — the filter is a
+    // harmless no-op by then).
+    note.oscs[0].addEventListener('ended', () => {
+        ringingClacks = ringingClacks.filter(n => n !== note);
+    });
+    ringingClacks.push(note);
 }
 
 function playSpaceThunk() {
     const ctx = getTypewriterAudioCtx();
     if (!ctx) return;
+    dampRingingClacks(); // space is a keystroke too — hush the singing letter
     const now = ctx.currentTime;
     const jitter = 0.96 + Math.random() * 0.08;
     const out = typewriterOutput(ctx, 180);
@@ -1857,6 +1930,7 @@ function playSpaceThunk() {
 function playCarriageReturn() {
     const ctx = getTypewriterAudioCtx();
     if (!ctx) return;
+    dampRingingClacks(); // enter is a keystroke too — hush the singing letter
     const now = ctx.currentTime;
     const out = typewriterOutput(ctx, 700);
 
@@ -2095,7 +2169,10 @@ function toggleSound() {
     state.sound = !state.sound;
     syncVoiceUI();
     saveSettings();
-    if (!state.sound && 'speechSynthesis' in window) window.speechSynthesis.cancel();
+    if (!state.sound) {
+        if ('speechSynthesis' in window) window.speechSynthesis.cancel();
+        dampRingingClacks(); // don't leave a note humming for seconds after "sound off"
+    }
 }
 
 speechToggleRow.addEventListener('click', toggleSound);
