@@ -330,6 +330,7 @@
     .menu-icon--pink { background: linear-gradient(145deg, #ff7d98, #ed4f70); }
     .menu-icon--orange { background: linear-gradient(145deg, #ff9b58, #ee7030); }
     .menu-icon--info { background: linear-gradient(145deg, #70ade9, #478bc9); }
+    .menu-icon--teal { background: linear-gradient(145deg, #4fc8c4, #189a97); }
 
     .menu-status {
         color: var(--green-deep);
@@ -415,6 +416,54 @@
         color: var(--navy);
         font-weight: 600;
     }
+
+    /* Music view */
+    .music-lede {
+        margin: 0 0 14px;
+        color: var(--navy);
+        font-size: .92rem;
+        line-height: 1.35;
+        opacity: .82;
+    }
+
+    .engine-list { display: grid; gap: 10px; margin-bottom: 18px; }
+
+    .engine-card {
+        position: relative;
+        width: 100%;
+        display: flex;
+        align-items: center;
+        gap: 12px;
+        padding: 12px 14px;
+        border-radius: 18px;
+        border: 2px solid var(--gold-deep);
+        background: linear-gradient(180deg, #fff3d9, #ffe3ab);
+        box-shadow: 0 4px 0 rgba(184, 118, 10, .22), inset 0 1px 0 rgba(255,255,255,.68);
+        color: var(--navy);
+        text-align: left;
+        transition: transform .14s ease, filter .14s ease;
+    }
+
+    .engine-card[data-engine="flow"] {
+        border-color: #7eb9e8;
+        background: linear-gradient(180deg, #dff2ff, #caeaff);
+        box-shadow: 0 4px 0 rgba(71, 142, 197, .22), inset 0 1px 0 rgba(255,255,255,.68);
+    }
+
+    .engine-card[data-engine="classic"] {
+        border-color: #92d39b;
+        background: linear-gradient(180deg, #e5f8e3, #c8efce);
+        box-shadow: 0 4px 0 rgba(76, 163, 89, .2), inset 0 1px 0 rgba(255,255,255,.68);
+    }
+
+    .engine-card:hover { transform: translateY(-2px); filter: saturate(1.03); }
+    .engine-card.selected { border-color: var(--blue-deep); box-shadow: 0 4px 0 #2678bc, 0 0 0 3px rgba(66,157,231,.12), inset 0 1px 0 rgba(255,255,255,.68); }
+    .engine-card.selected .persona-check { display: grid; }
+
+    .engine-glyph { font-size: 1.65rem; line-height: 1; flex: none; }
+    .engine-text { display: grid; gap: 3px; }
+    .engine-text strong { font-size: 1rem; font-weight: 700; }
+    .engine-text small { font-size: .78rem; font-weight: 500; line-height: 1.34; opacity: .78; }
 
     .voice-tip {
         display: flex;
@@ -946,6 +995,10 @@
                     <span class="menu-icon menu-icon--pink" aria-hidden="true">&#128266;</span>
                     <span>Voice</span><span class="menu-status" id="voiceMenuStatus">On &#8250;</span>
                 </button>
+                <button class="menu-item" id="gotoMusicBtn" type="button">
+                    <span class="menu-icon menu-icon--teal" aria-hidden="true">&#127925;</span>
+                    <span>Music</span><span class="menu-status" id="musicMenuStatus">Tune &#8250;</span>
+                </button>
                 <button class="menu-item" id="clearPageBtn" type="button">
                     <span class="menu-icon menu-icon--orange" aria-hidden="true">&#128465;&#65039;</span>
                     <span>Clear Page</span><span></span>
@@ -995,6 +1048,44 @@
                     <span id="speechToggleStatus">On &#8250;</span>
                 </button>
                 <p class="voice-tip">&#11088; Tap any letter to hear the sound</p>
+            </div>
+        </div>
+
+        <div class="drawer-view" id="view-music" hidden>
+            <div class="drawer-header">
+                <button class="round-btn back-slot" id="musicBackBtn" type="button" aria-label="Back to menu">&#8592;</button>
+                <span class="drawer-title">Music</span>
+                <span class="round-btn spacer" aria-hidden="true"></span>
+            </div>
+            <div class="settings-body">
+                <p class="music-lede">Every key plays the next note of a nursery rhyme. Choose how the rhyme keeps up when typing speeds up or slows down. Either way, a fast scramble of keys turns into soft chimes rather than noise.</p>
+                <div class="engine-list">
+                    <button class="engine-card" id="engineTuneBtn" type="button" data-engine="tune">
+                        <span class="persona-check" aria-hidden="true">&#10003;</span>
+                        <span class="engine-glyph" aria-hidden="true">&#127925;</span>
+                        <span class="engine-text">
+                            <strong>Tune</strong>
+                            <small>Keeps the rhyme in time. Quick keys sparkle over the melody instead of racing through it, and slow keys get a soft echo on the beat.</small>
+                        </span>
+                    </button>
+                    <button class="engine-card" id="engineFlowBtn" type="button" data-engine="flow">
+                        <span class="persona-check" aria-hidden="true">&#10003;</span>
+                        <span class="engine-glyph" aria-hidden="true">&#127754;</span>
+                        <span class="engine-text">
+                            <strong>Flow</strong>
+                            <small>One note per key, always. Notes stretch and blend into each other at any speed, so it turns into gentle music rather than a tune.</small>
+                        </span>
+                    </button>
+                    <button class="engine-card" id="engineClassicBtn" type="button" data-engine="classic">
+                        <span class="persona-check" aria-hidden="true">&#10003;</span>
+                        <span class="engine-glyph" aria-hidden="true">&#9203;</span>
+                        <span class="engine-text">
+                            <strong>Classic</strong>
+                            <small>The original sound, with no timing help at all. Handy for hearing what the other two are doing.</small>
+                        </span>
+                    </button>
+                </div>
+                <p class="voice-tip">&#11088; Pick the Typewriter voice to hear this</p>
             </div>
         </div>
 
@@ -1116,8 +1207,12 @@ const state = {
     autoShrink: 1,
     voicePersona: 'typewriter',
     colorMode: 'color',
-    typingMode: 'instant'
+    typingMode: 'instant',
+    melodyEngine: 'tune'
 };
+
+const MELODY_ENGINES = ['tune', 'flow', 'classic'];
+const MELODY_ENGINE_LABELS = { tune: 'Tune', flow: 'Flow', classic: 'Classic' };
 
 const FONT_SCALE_MIN = 0.175;
 const FONT_SCALE_MAX = 1.6;
@@ -1133,6 +1228,7 @@ function loadSettings() {
         if (saved.voicePersona === 'girl' || saved.voicePersona === 'boy' || saved.voicePersona === 'typewriter') state.voicePersona = saved.voicePersona;
         if (saved.colorMode === 'mono' || saved.colorMode === 'color') state.colorMode = saved.colorMode;
         if (saved.typingMode === 'instant' || saved.typingMode === 'delay') state.typingMode = saved.typingMode;
+        if (MELODY_ENGINES.indexOf(saved.melodyEngine) !== -1) state.melodyEngine = saved.melodyEngine;
     } catch (err) { /* storage unavailable or corrupt — keep defaults */ }
 }
 
@@ -1143,7 +1239,8 @@ function saveSettings() {
             fontScale: state.fontScale,
             voicePersona: state.voicePersona,
             colorMode: state.colorMode,
-            typingMode: state.typingMode
+            typingMode: state.typingMode,
+            melodyEngine: state.melodyEngine
         }));
     } catch (err) { /* storage unavailable — settings just won't persist */ }
 }
@@ -1246,7 +1343,9 @@ const colorsStatus = document.getElementById('colorsStatus');
 const gotoVoiceBtn = document.getElementById('gotoVoiceBtn');
 const clearPageBtn = document.getElementById('clearPageBtn');
 const gotoAboutBtn = document.getElementById('gotoAboutBtn');
+const gotoMusicBtn = document.getElementById('gotoMusicBtn');
 const voiceMenuStatus = document.getElementById('voiceMenuStatus');
+const musicMenuStatus = document.getElementById('musicMenuStatus');
 
 const fontSlider = document.getElementById('fontSlider');
 
@@ -1256,6 +1355,13 @@ const personaBoyBtn = document.getElementById('personaBoyBtn');
 const personaTypewriterBtn = document.getElementById('personaTypewriterBtn');
 const speechToggleRow = document.getElementById('speechToggleRow');
 const speechToggleStatus = document.getElementById('speechToggleStatus');
+
+const musicBackBtn = document.getElementById('musicBackBtn');
+const engineButtons = {
+    tune: document.getElementById('engineTuneBtn'),
+    flow: document.getElementById('engineFlowBtn'),
+    classic: document.getElementById('engineClassicBtn')
+};
 
 const aboutBackBtn = document.getElementById('aboutBackBtn');
 
@@ -1395,7 +1501,7 @@ function handleKeyAction(action, keyEl) {
 function deleteLastEntry() {
     state.entries.pop();
     render();
-    if (state.sound && state.voicePersona === 'typewriter') playKeyClack(0.7);
+    if (state.sound && state.voicePersona === 'typewriter') playBackspaceSound();
 }
 
 let pendingStrokeTimeouts = [];
@@ -1420,7 +1526,7 @@ function clearNotepad(message, spokenMessage) {
     state.entries = [];
     state.autoShrink = 1;
     resetMelody();
-    dampRingingClacks();
+    silenceMusic();
     applyEffectiveFontScale();
     render();
     if ('speechSynthesis' in window) window.speechSynthesis.cancel();
@@ -1633,6 +1739,7 @@ function speakEntry(letter) {
 
 let typewriterAudioCtx = null;
 let typewriterMasterGain = null;
+let typewriterWarmth = null;
 
 function buildReverbImpulse(ctx) {
     const dur = 0.4;
@@ -1662,13 +1769,25 @@ function getTypewriterAudioCtx() {
         warmth.type = 'lowpass';
         warmth.frequency.value = 6200;
         warmth.Q.value = 0.4;
-        typewriterMasterGain.connect(warmth).connect(typewriterAudioCtx.destination);
+        typewriterWarmth = warmth;
+        // A soft-knee limiter sits last in the chain. Adaptive typing can
+        // overlap several ringing notes plus the drone, and without this a
+        // fast burst would clip into a harsh crackle on a phone speaker.
+        const limiter = typewriterAudioCtx.createDynamicsCompressor();
+        limiter.threshold.value = -17;
+        limiter.knee.value = 26;
+        limiter.ratio.value = 4.2;
+        limiter.attack.value = 0.005;
+        limiter.release.value = 0.22;
+        limiter.connect(typewriterAudioCtx.destination);
+
+        typewriterMasterGain.connect(warmth).connect(limiter);
 
         const convolver = typewriterAudioCtx.createConvolver();
         convolver.buffer = buildReverbImpulse(typewriterAudioCtx);
         const reverbSend = typewriterAudioCtx.createGain();
         reverbSend.gain.value = 0.14;
-        typewriterMasterGain.connect(reverbSend).connect(convolver).connect(typewriterAudioCtx.destination);
+        typewriterMasterGain.connect(reverbSend).connect(convolver).connect(limiter);
     }
     if (typewriterAudioCtx.state === 'suspended') typewriterAudioCtx.resume();
     return typewriterAudioCtx;
@@ -1707,60 +1826,149 @@ function typewriterOutput(ctx, holdMs) {
     return panner;
 }
 
-/* ---------- Ring & damp ----------
-   Notes that are still singing live here. When a new keystroke arrives,
-   dampRingingClacks() cancels each note's slow scheduled fade and replaces
-   it with a quick ramp to silence — an accelerated decay, like a piano
-   damper falling onto the string. If no key follows, the scheduled
-   multi-second tail simply plays out on its own. */
+/* ---------- Adaptive rhythm engine ----------
+   A child's keystrokes are the score, and they arrive at wildly uneven
+   spacing: a 90 ms burst, then a four second pause. Raw timing like that
+   is not musical on its own. This block measures the typing as it happens
+   and hands every sound below a small set of numbers to shape itself with:
 
-const CLACK_DAMP_SECONDS = 0.14;  // how fast a ringing note dies once the next key lands
-const CLACK_STRIKE_SECONDS = 0.4; // initial strike decay before the long tail takes over
-const CLACK_TAIL_FLOOR = 0.0001;  // "silence" target (exponential ramps can't reach 0)
+     iki        smoothed inter-keystroke interval in ms — a trimmed median
+                over the last strokes, then eased, so one stray pause can't
+                yank the tempo around
+     beat       a slower-moving musical pulse derived from iki and clamped
+                to a range a nursery rhyme can actually be sung at
+     tempoNorm  0 = as fast as small fingers go, 1 = slow and deliberate
+     jitter     0 = metronomic, 1 = wildly uneven
+     gap        raw ms since the previous keystroke
 
-let ringingClacks = [];
+   Attack time is never quantised — a key press always makes its sound in
+   the same audio callback, because any delay would kill the feel of a
+   typing toy. All adaptation happens in what comes *after* the attack:
+   decay, damping, overlap, loudness, timbre, and (in Tune mode) the choice
+   of which note the keystroke earns. */
 
-function dampRingingClacks() {
-    if (!typewriterAudioCtx || !ringingClacks.length) return;
-    const now = typewriterAudioCtx.currentTime;
-    ringingClacks.forEach(note => {
-        note.gains.forEach(gainNode => {
-            const p = gainNode.gain;
-            try {
-                if (typeof p.cancelAndHoldAtTime === 'function') {
-                    // Freezes the envelope at its current level so the quick
-                    // fade starts exactly where the slow one left off.
-                    p.cancelAndHoldAtTime(now);
-                    p.exponentialRampToValueAtTime(CLACK_TAIL_FLOOR, now + CLACK_DAMP_SECONDS);
-                } else {
-                    // Fallback (e.g. Firefox): read the current automated
-                    // value, pin it, then fade — same result, no click.
-                    const current = Math.max(p.value, CLACK_TAIL_FLOOR);
-                    p.cancelScheduledValues(now);
-                    p.setValueAtTime(current, now);
-                    p.exponentialRampToValueAtTime(CLACK_TAIL_FLOOR, now + CLACK_DAMP_SECONDS);
-                }
-            } catch (err) { /* note may already be gone */ }
-        });
-        // Free the oscillators shortly after the fast fade instead of letting
-        // them run silently to the end of the original long tail.
-        note.oscs.forEach(osc => {
-            try { osc.stop(now + CLACK_DAMP_SECONDS + 0.05); } catch (err) { /* already stopped */ }
-        });
-    });
-    ringingClacks = [];
+function clamp(v, lo, hi) { return v < lo ? lo : (v > hi ? hi : v); }
+
+const IKI_MIN = 55;
+const IKI_MAX = 2400;
+const PHRASE_GAP_MS = 2000;   // longer than this and we treat it as a fresh breath
+const RESTING_IKI = 620;      // what we assume after a long silence
+
+const RHYTHM = {
+    last: 0,
+    gap: 0,
+    iki: RESTING_IKI,
+    beat: RESTING_IKI,
+    jitter: 0,
+    chaos: 0,
+    tempoNorm: 0.5,
+    history: [],
+    strokes: 0
+};
+
+// Median of the middle of the window: a child who pauses to find one key
+// shouldn't drag the whole tempo estimate with them.
+function trimmedMedian(arr) {
+    if (!arr.length) return RESTING_IKI;
+    const s = arr.slice().sort((a, b) => a - b);
+    if (s.length < 4) return s[Math.floor(s.length / 2)];
+    const cut = s.slice(Math.floor(s.length * 0.15), Math.ceil(s.length * 0.85));
+    return cut[Math.floor(cut.length / 2)];
 }
 
-// 10 distinct key-clack "personalities" — each key press picks one at random.
-// 10 distinct key-clack pitches, spread evenly across 300–600 Hz.
+// Called once per keystroke. Returns true when the gap was long enough to
+// count as the start of a new phrase.
+function observeKeystroke() {
+    const t = performance.now();
+    const raw = RHYTHM.last ? t - RHYTHM.last : 0;
+    RHYTHM.last = t;
+    RHYTHM.gap = raw;
+    RHYTHM.strokes++;
+
+    const fresh = (raw === 0 || raw > PHRASE_GAP_MS);
+    if (fresh) {
+        RHYTHM.history.length = 0;
+        RHYTHM.iki += 0.4 * (RESTING_IKI - RHYTHM.iki);
+        RHYTHM.jitter *= 0.5;
+    } else {
+        const v = clamp(raw, IKI_MIN, IKI_MAX);
+        RHYTHM.history.push(v);
+        if (RHYTHM.history.length > 9) RHYTHM.history.shift();
+        const med = trimmedMedian(RHYTHM.history);
+        // Speed up quickly, slow down gently: a sudden burst should be
+        // tracked at once, a single slow stroke shouldn't stall the tune.
+        RHYTHM.iki += (med < RHYTHM.iki ? 0.45 : 0.25) * (med - RHYTHM.iki);
+        const dev = Math.abs(v - RHYTHM.iki) / Math.max(RHYTHM.iki, 1);
+        RHYTHM.jitter += 0.22 * (clamp(dev / 1.5, 0, 1) - RHYTHM.jitter);
+    }
+
+    RHYTHM.tempoNorm = clamp((RHYTHM.iki - 90) / 810, 0, 1);
+    // The pulse moves far more slowly than the raw estimate, and is pinned
+    // inside a singable range so bursts can't compress the rhyme into a
+    // chirp and long pauses can't stretch it past recognition.
+    const targetBeat = clamp(RHYTHM.iki, 300, 820);
+    RHYTHM.beat += (fresh ? 0.5 : 0.14) * (targetBeat - RHYTHM.beat);
+
+    /* Scramble detection.
+       A small child drumming on the keyboard is fast *and* uneven. Neither
+       signal works alone: a quick even run is still typing, and slow
+       hunt-and-peck is extremely uneven. So rate sets the scale and
+       unevenness amplifies it. `chaos` climbs quickly, and cools off
+       against real elapsed time rather than per keystroke, so it can't
+       flicker on and off in the middle of a run and can't stay latched
+       after the child calms down. */
+    const rate = 1000 / Math.max(RHYTHM.iki, 1);       // keystrokes per second
+    const rateTerm = clamp((rate - 3.5) / 5.5, 0, 1);  // 0 at 3.5/s, 1 at 9/s
+    const chaosTarget = rateTerm * (0.72 + 0.28 * clamp(RHYTHM.jitter * 2, 0, 1));
+    if (fresh) {
+        RHYTHM.chaos = 0;
+    } else {
+        RHYTHM.chaos *= Math.exp(-raw / 1400);
+        RHYTHM.chaos += (chaosTarget > RHYTHM.chaos ? 0.4 : 0.12) * (chaosTarget - RHYTHM.chaos);
+        RHYTHM.chaos = clamp(RHYTHM.chaos, 0, 1);
+    }
+    return fresh;
+}
+
+/* As the scramble builds, roll the top off the whole bus. A lowpass sliding
+   from 6.2 kHz down to about 2 kHz is the single largest "soothing" lever
+   available: it takes the glassy edge off a dense wash without touching
+   pitch, loudness or timing. setTargetAtTime keeps the sweep smooth, so
+   there's no zipper noise as it moves. */
+function applyChaosTone() {
+    if (!typewriterWarmth || !typewriterAudioCtx) return;
+    try {
+        typewriterWarmth.frequency.setTargetAtTime(
+            6200 - 4100 * RHYTHM.chaos, typewriterAudioCtx.currentTime, 0.25);
+    } catch (err) { /* ignore */ }
+}
+
+function resetRhythm() {
+    RHYTHM.last = 0;
+    RHYTHM.gap = 0;
+    RHYTHM.iki = RESTING_IKI;
+    RHYTHM.beat = RESTING_IKI;
+    RHYTHM.jitter = 0;
+    RHYTHM.chaos = 0;
+    RHYTHM.tempoNorm = 0.5;
+    RHYTHM.history.length = 0;
+    RHYTHM.strokes = 0;
+    lastMelodicTime = 0;
+    nextAdvanceAt = 0;
+    shimmerIndex = 4;
+    lastShimmerTime = 0;
+    scrambleLatch = false;
+}
+
 /* ---------- Nursery rhyme melody engine ----------
    Frequencies come from a diatonic (C-major-style) scale built to stay
-   inside the 90–300 Hz range. Degree 0 is the tonic (~100 Hz); positive
+   inside the 90-300 Hz range. Degree 0 is the tonic (~100 Hz); positive
    degrees step up the scale, negative step down.
-   Eight classic nursery rhyme tunes (simplified to their basic
-   melodic contour) are queued up one after another — every keystroke plays
-   the next note, so typing "performs" the tunes in sequence, looping back
-   to the first once all eight have played through. */
+
+   Each tune now carries three arrays, not one: the pitches, how long each
+   note is worth in beats, and how the notes group into sung phrases. The
+   old engine only had pitches, which is why it could never tell where a
+   musical line ended — and so could never protect one. */
 
 const MELODY_BASE_HZ = 100;
 const MAJOR_SCALE_SEMITONES = [0, 2, 4, 5, 7, 9, 11]; // C D E F G A B
@@ -1774,56 +1982,394 @@ function degreeToFreq(degree) {
 
 const NURSERY_SONGS = [
     { name: 'Twinkle Twinkle Little Star',
-      notes: [0,0,4,4,5,5,4, 3,3,2,2,1,1,0, 4,4,3,3,2,2,1, 4,4,3,3,2,2,1, 0,0,4,4,5,5,4, 3,3,2,2,1,1,0] },
+      notes:  [0,0,4,4,5,5,4, 3,3,2,2,1,1,0, 4,4,3,3,2,2,1, 4,4,3,3,2,2,1, 0,0,4,4,5,5,4, 3,3,2,2,1,1,0],
+      beats:  [1,1,1,1,1,1,2, 1,1,1,1,1,1,2, 1,1,1,1,1,1,2, 1,1,1,1,1,1,2, 1,1,1,1,1,1,2, 1,1,1,1,1,1,2],
+      groups: [7,7,7,7,7,7] },
     { name: 'Mary Had a Little Lamb',
-      notes: [2,1,0,1,2,2,2, 1,1,1, 2,4,4, 2,1,0,1,2,2,2, 2,1,1,2,1,0] },
+      notes:  [2,1,0,1,2,2,2, 1,1,1, 2,4,4, 2,1,0,1,2,2,2, 2,1,1,2,1,0],
+      beats:  [1,1,1,1,1,1,2, 1,1,2, 1,1,2, 1,1,1,1,1,1,2, 1,1,1,1,1,2],
+      groups: [7,3,3,7,6] },
     { name: 'Row Row Row Your Boat',
-      notes: [0,0,0,1,2, 2,1,2,3,4, 7,7,7,4,4,4, 2,2,2,0,0,0, 4,3,2,1,0] },
+      notes:  [0,0,0,1,2, 2,1,2,3,4, 7,7,7,4,4,4, 2,2,2,0,0,0, 4,3,2,1,0],
+      beats:  [1,1,0.5,0.5,2, 0.5,0.5,1,1,2, 0.5,0.5,0.5,0.5,0.5,0.5, 0.5,0.5,0.5,0.5,0.5,0.5, 1,0.5,0.5,1,2],
+      groups: [5,5,6,6,5] },
     { name: 'London Bridge',
-      notes: [4,5,4,3,2,3,4, 1,2,3,2,3,4, 4,5,4,3,2,3,4,1] },
+      notes:  [4,5,4,3,2,3,4, 1,2,3,2,3,4, 4,5,4,3,2,3,4,1],
+      beats:  [0.5,0.5,0.5,0.5,0.5,0.5,1.5, 0.5,0.5,1,0.5,0.5,1, 0.5,0.5,0.5,0.5,0.5,0.5,1,1.5],
+      groups: [7,6,8] },
     { name: 'Old MacDonald',
-      notes: [0,0,0,4,5,5,4, 2,2,1,1,0, 4,0,0,0,4,5,5,4, 2,2,1,1,0] },
+      notes:  [0,0,0,4,5,5,4, 2,2,1,1,0, 4,0,0,0,4,5,5,4, 2,2,1,1,0],
+      beats:  [1,1,1,1,1,1,2, 1,1,1,1,2, 0.5,1,1,1,1,1,1,2, 1,1,1,1,2],
+      groups: [7,5,8,5] },
     { name: 'BINGO',
-      notes: [0,0,4,4,5,5,4, 3,3,2,2,1,1,0, 4,4,5,5,4, 3,3,2,2,1, 0,4,3,2,1,0] },
+      notes:  [0,0,4,4,5,5,4, 3,3,2,2,1,1,0, 4,4,5,5,4, 3,3,2,2,1, 0,4,3,2,1,0],
+      beats:  [1,1,1,1,1,1,2, 1,1,1,1,1,1,2, 0.5,0.5,0.5,0.5,2, 0.5,0.5,0.5,0.5,2, 1,1,1,1,1,2],
+      groups: [7,7,5,5,6] },
     { name: 'Rain Rain Go Away',
-      notes: [2,2,2,0, 1,2,2,2,1, 0,0,0] },
+      notes:  [2,2,2,0, 1,2,2,2,1, 0,0,0],
+      beats:  [1,1,1,1, 0.5,0.5,1,1,1, 1,1,2],
+      groups: [4,5,3] },
     { name: 'Itsy Bitsy Spider',
-      notes: [0,2,4,5,4,2, 0,2,4,5,7,5, 4,2,0,1,2,0] }
+      notes:  [0,2,4,5,4,2, 0,2,4,5,7,5, 4,2,0,1,2,0],
+      beats:  [0.5,0.5,0.5,0.5,0.5,1.5, 0.5,0.5,0.5,0.5,0.5,1.5, 0.5,0.5,0.5,0.5,0.5,1.5],
+      groups: [6,6,6] },
 ];
+
+// Turn the group sizes into note indices where a phrase begins, and fail
+// safe if any hand-entered array ever falls out of sync.
+NURSERY_SONGS.forEach(song => {
+    if (!song.beats || song.beats.length !== song.notes.length) {
+        song.beats = song.notes.map(() => 1);
+    }
+    const starts = [];
+    let idx = 0;
+    (song.groups || [song.notes.length]).forEach(n => { starts.push(idx); idx += n; });
+    song.phraseStarts = (idx === song.notes.length && starts.length) ? starts : [0];
+});
 
 let melodySongIndex = 0;
 let melodyNoteIndex = 0;
+let lastNoteFreq = MELODY_BASE_HZ;
 
-function nextMelodyFreq() {
+function melodyAdvance() {
     const song = NURSERY_SONGS[melodySongIndex];
     const degree = song.notes[melodyNoteIndex];
-    const freq = degreeToFreq(degree);
+    const beats = song.beats[melodyNoteIndex];
+    const phraseStart = song.phraseStarts.indexOf(melodyNoteIndex) !== -1;
+    const freq = clamp(degreeToFreq(degree), 90, 300);
     melodyNoteIndex++;
     if (melodyNoteIndex >= song.notes.length) {
         melodyNoteIndex = 0;
         melodySongIndex = (melodySongIndex + 1) % NURSERY_SONGS.length;
     }
-    return Math.min(300, Math.max(90, freq));
+    lastNoteFreq = freq;
+    return { freq: freq, beats: beats, phraseStart: phraseStart };
+}
+
+function melodyStepBack() {
+    melodyNoteIndex--;
+    if (melodyNoteIndex < 0) {
+        melodySongIndex = (melodySongIndex - 1 + NURSERY_SONGS.length) % NURSERY_SONGS.length;
+        melodyNoteIndex = NURSERY_SONGS[melodySongIndex].notes.length - 1;
+    }
+    const song = NURSERY_SONGS[melodySongIndex];
+    return clamp(degreeToFreq(song.notes[melodyNoteIndex]), 90, 300);
+}
+
+// After a real pause, picking up mid-phrase sounds like nothing. Snap to a
+// phrase edge instead: back to the start of this line if we barely began
+// it, forward to the next line if we were most of the way through.
+function melodyToPhraseBoundary() {
+    const song = NURSERY_SONGS[melodySongIndex];
+    const starts = song.phraseStarts;
+    let phrase = 0;
+    for (let i = 0; i < starts.length; i++) {
+        if (starts[i] <= melodyNoteIndex) phrase = i;
+    }
+    const start = starts[phrase];
+    const end = (phrase + 1 < starts.length) ? starts[phrase + 1] : song.notes.length;
+    const progress = (melodyNoteIndex - start) / Math.max(1, end - start);
+    if (progress < 0.4) { melodyNoteIndex = start; return; }
+    if (phrase + 1 < starts.length) { melodyNoteIndex = starts[phrase + 1]; return; }
+    melodyNoteIndex = 0;
+    melodySongIndex = (melodySongIndex + 1) % NURSERY_SONGS.length;
 }
 
 function resetMelody() {
     melodySongIndex = 0;
     melodyNoteIndex = 0;
+    lastNoteFreq = MELODY_BASE_HZ;
+    echoToken++;
+    resetRhythm();
+    fadePad();
 }
 
-// Ten duration/loudness "feels" a note can be played with — decoupled from
-// pitch now that pitch comes from the melody above.
+/* ---------- Ring & damp ----------
+   Notes that are still singing live in activeNotes. When the next note
+   arrives, dampNote() cancels the slow scheduled fade and replaces it with
+   a quicker ramp — an accelerated decay, like a piano damper settling onto
+   the string. The damp time is no longer a constant: fast typing wants a
+   tight 100 ms so strokes stay percussive, slow typing wants most of a
+   second so consecutive notes overlap and read as one melodic line. */
+
+const CLACK_DAMP_SECONDS = 0.14;  // classic engine's fixed damp
+const CLACK_TAIL_FLOOR = 0.0001;  // "silence" (exponential ramps can't reach 0)
+// A dense scramble legitimately needs more simultaneous notes than steady
+// typing does, and needs a gentler steal when it runs out of them.
+function voiceLimit() { return Math.round(9 + 5 * RHYTHM.chaos); }
+function stealFade() { return 0.06 + 0.16 * RHYTHM.chaos; }
+
+// Ten overlapping notes are not ten times one note. Without this, a
+// scramble is simply loud and the limiter ends up doing the work, which
+// sounds like pumping. Equal-power scaling keeps the wash at roughly the
+// perceived loudness of ordinary typing.
+function chaosGain() { return 1 / Math.sqrt(1 + 8 * RHYTHM.chaos); }
+
+let ringingClacks = [];
+
+function dampNote(note, seconds) {
+    if (!typewriterAudioCtx) return;
+    const now = typewriterAudioCtx.currentTime;
+    note.gains.forEach(gainNode => {
+        const p = gainNode.gain;
+        try {
+            if (typeof p.cancelAndHoldAtTime === 'function') {
+                // Freezes the envelope at its current level so the quick
+                // fade starts exactly where the slow one left off.
+                p.cancelAndHoldAtTime(now);
+                p.exponentialRampToValueAtTime(CLACK_TAIL_FLOOR, now + seconds);
+            } else {
+                // Fallback (e.g. Firefox): read the current automated value,
+                // pin it, then fade — same result, no click.
+                const current = Math.max(p.value, CLACK_TAIL_FLOOR);
+                p.cancelScheduledValues(now);
+                p.setValueAtTime(current, now);
+                p.exponentialRampToValueAtTime(CLACK_TAIL_FLOOR, now + seconds);
+            }
+        } catch (err) { /* note may already be gone */ }
+    });
+    note.oscs.forEach(osc => {
+        try { osc.stop(now + seconds + 0.05); } catch (err) { /* already stopped */ }
+    });
+}
+
+function dampRingingClacks(seconds) {
+    if (!typewriterAudioCtx || !ringingClacks.length) return;
+    const t = (seconds == null) ? CLACK_DAMP_SECONDS : seconds;
+    ringingClacks.forEach(note => dampNote(note, t));
+    ringingClacks = [];
+}
+
+// A space is a rest, not a stop — the note underneath should keep singing,
+// just quieter, so the melodic line survives the gap between words.
+function duckRingingClacks(factor, seconds) {
+    if (!typewriterAudioCtx || !ringingClacks.length) return;
+    const now = typewriterAudioCtx.currentTime;
+    ringingClacks.forEach(note => {
+        note.gains.forEach(gainNode => {
+            const p = gainNode.gain;
+            try {
+                const current = Math.max(
+                    typeof p.value === 'number' ? p.value : CLACK_TAIL_FLOOR,
+                    CLACK_TAIL_FLOOR
+                );
+                if (typeof p.cancelAndHoldAtTime === 'function') p.cancelAndHoldAtTime(now);
+                else { p.cancelScheduledValues(now); p.setValueAtTime(current, now); }
+                p.exponentialRampToValueAtTime(Math.max(current * factor, CLACK_TAIL_FLOOR), now + 0.12);
+                p.exponentialRampToValueAtTime(CLACK_TAIL_FLOOR, now + seconds);
+            } catch (err) { /* note may already be gone */ }
+        });
+    });
+}
+
+/* ---------- The voice ----------
+   One shared note generator for every engine. A note is a stack of sine
+   partials: the melody fundamental sits at 90-300 Hz, which small phone and
+   laptop speakers physically cannot reproduce, so octave and fifth partials
+   above it carry the pitch into the band real speakers can play.
+
+   `brightness` morphs the timbre between two poles. Near 0 the fundamental
+   dominates and the note is warm and flute-like — what slow, deliberate
+   typing gets. Near 1 the upper partials come forward and the note reads as
+   a bright percussive ping, which is what a fast run needs to stay crisp
+   instead of turning to mud. */
+
+function playVoiceNote(freq, opt) {
+    const ctx = getTypewriterAudioCtx();
+    if (!ctx) return null;
+    const now = ctx.currentTime;
+    const ring = opt.ring;
+    const attack = opt.attack;
+    const strike = Math.min(opt.strike, ring * 0.5);
+    const b = clamp(opt.brightness, 0, 1);
+    const level = opt.peak;
+
+    // Hard cap on simultaneous notes — a child mashing keys shouldn't be
+    // able to stack thirty oscillators into a wall of noise.
+    while (ringingClacks.length >= voiceLimit()) {
+        dampNote(ringingClacks.shift(), stealFade());
+    }
+
+    const out = typewriterOutput(ctx, Math.ceil(ring * 1000) + 200);
+    const note = { gains: [], oscs: [] };
+    const partials = opt.partials || [
+        { mult: 1, level: 0.55 - 0.14 * b },
+        { mult: 2, level: 0.20 + 0.13 * b },
+        { mult: 3, level: 0.04 + 0.09 * b },
+        { mult: 4, level: 0.07 + 0.10 * b }
+    ];
+
+    partials.forEach(pt => {
+        const osc = ctx.createOscillator();
+        const gain = ctx.createGain();
+        osc.type = 'sine';
+        osc.frequency.setValueAtTime(freq * pt.mult, now);
+        const peak = Math.max(pt.level * level, 0.0005);
+        gain.gain.setValueAtTime(0, now);
+        gain.gain.linearRampToValueAtTime(peak, now + attack);
+        // Two-stage decay: a fast drop for the percussive strike, then a
+        // long tail that hums away — unless the next note damps it first.
+        gain.gain.exponentialRampToValueAtTime(peak * 0.32, now + attack + strike);
+        gain.gain.exponentialRampToValueAtTime(CLACK_TAIL_FLOOR, now + ring);
+        osc.connect(gain).connect(out);
+        osc.start(now);
+        osc.stop(now + ring + 0.1);
+        note.gains.push(gain);
+        note.oscs.push(osc);
+    });
+
+    // A note left hanging for over a second is exposed. A slow, shallow
+    // vibrato keeps it alive rather than letting it sit there as a dead
+    // electronic tone.
+    if (ring > 1.6) {
+        const lfo = ctx.createOscillator();
+        lfo.type = 'sine';
+        lfo.frequency.value = 4.4;
+        const lfoDepth = ctx.createGain();
+        lfoDepth.gain.setValueAtTime(0, now);
+        lfoDepth.gain.linearRampToValueAtTime(4, now + 0.9); // cents
+        lfo.connect(lfoDepth);
+        note.oscs.forEach(osc => {
+            if (osc.detune) lfoDepth.connect(osc.detune);
+        });
+        lfo.start(now);
+        lfo.stop(now + ring + 0.1);
+        note.oscs.push(lfo);
+    }
+
+    note.oscs[0].addEventListener('ended', () => {
+        ringingClacks = ringingClacks.filter(n => n !== note);
+    });
+    ringingClacks.push(note);
+    return note;
+}
+
+/* ---------- Key contact tick ----------
+   Fires on every keystroke in both adaptive engines, before any musical
+   decision is made. It is what guarantees the toy never feels laggy: even
+   when a burst keystroke is deliberately denied a melody note, the finger
+   still gets an instant physical answer. */
+
+let tickNoiseBuffer = null;
+
+function keyTick(ctx, strength) {
+    if (!tickNoiseBuffer) {
+        const len = Math.floor(ctx.sampleRate * 0.04);
+        tickNoiseBuffer = ctx.createBuffer(1, len, ctx.sampleRate);
+        const data = tickNoiseBuffer.getChannelData(0);
+        for (let i = 0; i < len; i++) {
+            data[i] = (Math.random() * 2 - 1) * Math.pow(1 - i / len, 2.5);
+        }
+    }
+    const now = ctx.currentTime;
+    const src = ctx.createBufferSource();
+    src.buffer = tickNoiseBuffer;
+    const bp = ctx.createBiquadFilter();
+    bp.type = 'bandpass';
+    bp.frequency.value = 2300 + Math.random() * 700;
+    bp.Q.value = 1.1;
+    const g = ctx.createGain();
+    g.gain.setValueAtTime(0.0001, now);
+    g.gain.linearRampToValueAtTime(0.05 * strength, now + 0.002);
+    g.gain.exponentialRampToValueAtTime(0.0001, now + 0.035);
+    src.connect(bp).connect(g).connect(typewriterMasterGain);
+    src.start(now);
+    src.stop(now + 0.05);
+    setTimeout(() => { try { g.disconnect(); bp.disconnect(); } catch (err) { /* gone */ } }, 120);
+}
+
+/* ---------- Harmonic bed ----------
+   A very quiet tonic-and-fifth drone under everything, swelling while
+   someone is typing and fading out a few seconds after they stop. Two jobs:
+   it gives every melody note a consonance to land on, so even a badly timed
+   interval sounds intentional, and it means a long pause is a held breath
+   rather than dead silence. Loudest when typing is slow, because that is
+   exactly when the gaps need filling. */
+
+let padNodes = null;
+let padTimer = null;
+
+function ensurePad(ctx) {
+    if (padNodes) return padNodes;
+    const gain = ctx.createGain();
+    gain.gain.value = CLACK_TAIL_FLOOR;
+    const lp = ctx.createBiquadFilter();
+    lp.type = 'lowpass';
+    lp.frequency.value = 640;
+    lp.Q.value = 0.3;
+    gain.connect(lp).connect(typewriterMasterGain);
+    const oscs = [
+        { mult: 1, level: 0.6 },
+        { mult: 1.4983, level: 0.3 },   // a just-ish fifth above the tonic
+        { mult: 2, level: 0.2 }
+    ].map(spec => {
+        const osc = ctx.createOscillator();
+        osc.type = 'sine';
+        osc.frequency.value = MELODY_BASE_HZ * spec.mult;
+        const g = ctx.createGain();
+        g.gain.value = spec.level;
+        osc.connect(g).connect(gain);
+        osc.start();
+        return osc;
+    });
+    padNodes = { gain: gain, oscs: oscs };
+    return padNodes;
+}
+
+function touchPad(level) {
+    const ctx = getTypewriterAudioCtx();
+    if (!ctx || !level) return;
+    const p = ensurePad(ctx);
+    const now = ctx.currentTime;
+    const g = p.gain.gain;
+    try {
+        const current = Math.max(g.value, CLACK_TAIL_FLOOR);
+        g.cancelScheduledValues(now);
+        g.setValueAtTime(current, now);
+        g.linearRampToValueAtTime(Math.max(level, CLACK_TAIL_FLOOR), now + 0.5);
+    } catch (err) { /* ignore */ }
+    if (padTimer) clearTimeout(padTimer);
+    padTimer = setTimeout(fadePad, 2600);
+}
+
+function fadePad() {
+    if (padTimer) { clearTimeout(padTimer); padTimer = null; }
+    if (!padNodes || !typewriterAudioCtx) return;
+    const now = typewriterAudioCtx.currentTime;
+    const g = padNodes.gain.gain;
+    try {
+        const current = Math.max(g.value, CLACK_TAIL_FLOOR);
+        g.cancelScheduledValues(now);
+        g.setValueAtTime(current, now);
+        g.exponentialRampToValueAtTime(CLACK_TAIL_FLOOR, now + 2.6);
+    } catch (err) { /* ignore */ }
+}
+
+function silenceMusic() {
+    dampRingingClacks(0.12);
+    echoToken++;
+    fadePad();
+    RHYTHM.chaos = 0;
+    applyChaosTone();
+}
+
+/* ============================================================
+   ENGINE 1 — CLASSIC
+   The original behaviour, kept verbatim so the two new engines
+   have something honest to be compared against. One melody note
+   per keystroke, fixed 140 ms damp, ~5 second tail, timing taken
+   raw from the fingers.
+   ============================================================ */
+
+const CLACK_STRIKE_SECONDS = 0.4;
 const TYPEWRITER_CLACKS = [
-    { dur: 2.08, gain: .95 },
-    { dur: 1.92, gain: .88 },
-    { dur: 1.84, gain: 1.00 },
-    { dur: 1.68, gain: .82 },
-    { dur: 1.60, gain: .93 },
-    { dur: 1.52, gain: .88 },
-    { dur: 1.36, gain: .92 },
-    { dur: 1.28, gain: .80 },
-    { dur: 1.20, gain: 1.00 },
+    { dur: 2.08, gain: .95 }, { dur: 1.92, gain: .88 }, { dur: 1.84, gain: 1.00 },
+    { dur: 1.68, gain: .82 }, { dur: 1.60, gain: .93 }, { dur: 1.52, gain: .88 },
+    { dur: 1.36, gain: .92 }, { dur: 1.28, gain: .80 }, { dur: 1.20, gain: 1.00 },
     { dur: 1.12, gain: .90 }
+];
+const CLASSIC_PARTIALS = [
+    { mult: 1, level: 0.5 }, { mult: 2, level: 0.3 }, { mult: 4, level: 0.16 }
 ];
 
 let lastClackIndex = -1;
@@ -1836,68 +2382,253 @@ function pickClackVariation() {
     return TYPEWRITER_CLACKS[idx];
 }
 
-// Envelope: a quick 0.05s linear rise to peak (borrowed from the Timer
-// app's sine chime), a short "strike" decay, then a LONG singing tail that
-// fades very, very slowly — pitch taken from the current nursery rhyme
-// melody note. The tail only plays out in full when no key follows; the
-// next keystroke damps it early via dampRingingClacks().
+function engineClassic(amp) {
+    dampRingingClacks(CLACK_DAMP_SECONDS);
+    const v = pickClackVariation();
+    const step = melodyAdvance();
+    playVoiceNote(step.freq, {
+        ring: 3.8 + v.dur,
+        attack: 0.05,
+        strike: CLACK_STRIKE_SECONDS,
+        brightness: 0.5,
+        peak: v.gain * amp,
+        partials: CLASSIC_PARTIALS
+    });
+}
+
+/* ============================================================
+   ENGINE 2 — TUNE  (tempo-locked, protects the rhyme)
+   The melody advances on the musical pulse, not on raw finger
+   speed. Three mechanisms do the work:
+
+   1. Burst coalescing. A keystroke arriving sooner than about
+      half a beat does not get a melody note — it gets a quiet
+      ornament a consonant interval above the note still ringing.
+      A fast run therefore sparkles over the tune instead of
+      firing ten notes of it in a second, and Twinkle stays
+      Twinkle.
+   2. Scored durations. Each note's ring comes from its written
+      length in beats times the current pulse, so a note the tune
+      holds for two beats actually sounds held.
+   3. Beat echoes. When the child types slower than the pulse,
+      the note is repeated softly an octave up on each following
+      beat, keeping the rhythm alive through the gap. Any pending
+      echo is cancelled the instant the next real key lands.
+   ============================================================ */
+
+let lastMelodicTime = 0;
+let nextAdvanceAt = 0;   // earliest moment the tune may move on, in ms
+let echoToken = 0;
+
+/* ---------- Scramble shimmer ----------
+   A child drumming on the keyboard cannot play a wrong note if no wrong
+   note is reachable. These degrees are a major pentatonic: the scale with
+   no semitones and no tritone in it, so *any* combination of them, in any
+   order, at any spacing, is consonant. That is what turns a scramble into
+   something soothing rather than something merely quiet — the notes are
+   genuinely musical, not suppressed.
+
+   The pitch is chosen by a small random walk with a pull back toward the
+   middle of the range, not by independent random draws. Independent draws
+   sound like scattered pings; a walk sounds like a melody wandering, which
+   is the whole difference. The register sits above the rhyme so the two
+   layers stay legible instead of muddying each other. */
+
+const PENTATONIC_DEGREES = [7, 8, 9, 11, 12, 14, 15, 16, 18];  // ~200-600 Hz
+const SHIMMER_STEPS = [-2, -1, -1, 1, 1, 2];
+let shimmerIndex = 4;
+let lastShimmerTime = 0;
+let scrambleLatch = false;
+
+// Schmitt trigger, not a threshold: entering at 0.50 and leaving at 0.32
+// stops the pitch source flipping between the rhyme and the pentatonic
+// several times a second while chaos hovers near the line.
+function isScrambling() {
+    if (scrambleLatch) { if (RHYTHM.chaos < 0.32) scrambleLatch = false; }
+    else if (RHYTHM.chaos > 0.5) scrambleLatch = true;
+    return scrambleLatch;
+}
+
+function nextShimmerFreq() {
+    const centre = (PENTATONIC_DEGREES.length - 1) / 2;
+    let step = SHIMMER_STEPS[Math.floor(Math.random() * SHIMMER_STEPS.length)];
+    if ((shimmerIndex - centre) * step > 0 && Math.random() < 0.55) step = -step;
+    shimmerIndex = clamp(shimmerIndex + step, 0, PENTATONIC_DEGREES.length - 1);
+    return degreeToFreq(PENTATONIC_DEGREES[shimmerIndex]);
+}
+
+/* One keystroke's worth of shimmer. Three things make it soothing as the
+   scramble intensifies: the attack lengthens until there is no percussive
+   click left at all, the timbre warms as the upper partials drop out, and
+   the notes are thinned so not every keystroke earns a pitch — past a
+   certain density more notes only make mud. The keystroke still clicks
+   either way, so the toy never stops responding. */
+function playShimmer(amp) {
+    const c = RHYTHM.chaos;
+    const now = performance.now();
+    if (now - lastShimmerTime < 240 * c) return;
+    lastShimmerTime = now;
+    const freq = isScrambling()
+        ? nextShimmerFreq()
+        : lastNoteFreq * [2, 2.5, 3, 4][Math.floor(Math.random() * 4)];
+    playVoiceNote(freq, {
+        ring: 0.26 + 1.3 * c,
+        attack: 0.005 + 0.045 * c,
+        strike: 0.06 + 0.20 * c,
+        brightness: clamp(0.9 - 0.75 * c, 0, 1),
+        peak: 0.15 * chaosGain() * (1 + 0.8 * c) * amp
+    });
+}
+
+function scheduleBeatEchoes(freq, beat, token, amp) {
+    const count = clamp(Math.floor(RHYTHM.iki / beat) - 1, 1, 3);
+    for (let i = 1; i <= count; i++) {
+        setTimeout(() => {
+            if (token !== echoToken || !state.sound || state.voicePersona !== 'typewriter') return;
+            if (state.melodyEngine !== 'tune') return;
+            playVoiceNote(freq * 2, {
+                ring: clamp(beat * 1.6 / 1000, 0.3, 1.6),
+                attack: 0.02,
+                strike: 0.16,
+                brightness: 0.25,
+                peak: (0.18 / i) * amp
+            });
+        }, beat * i);
+    }
+}
+
+function engineTune(fresh, amp) {
+    const now = performance.now();
+    const beat = RHYTHM.beat;
+    const since = lastMelodicTime ? now - lastMelodicTime : Infinity;
+    echoToken++;   // any echo still queued belongs to a moment that has passed
+
+    if (fresh && RHYTHM.strokes > 1) { melodyToPhraseBoundary(); nextAdvanceAt = 0; }
+
+    // The tune keeps its own timeline. A keystroke is permission to move
+    // along it, never a licence to outrun it — and a note written as two
+    // beats holds for two beats before the next one is allowed in.
+    if (!fresh && now < nextAdvanceAt) {
+        playShimmer(amp);
+        return;
+    }
+
+    lastMelodicTime = now;
+    const step = melodyAdvance();
+    const tn = RHYTHM.tempoNorm;
+    const c = RHYTHM.chaos;
+    const noteSec = clamp(step.beats * beat / 1000, 0.22, 2.6);
+    nextAdvanceAt = now + step.beats * beat * 0.85;
+
+    // Under a scramble the rhyme stays — it is the anchor the shimmer is
+    // consonant against — but it steps back: softer, warmer, longer, so it
+    // reads as the harmony underneath rather than competing with the wash.
+    dampRingingClacks(clamp(beat * 0.55 / 1000, 0.10, 0.75) * (1 + c));
+    playVoiceNote(step.freq, {
+        ring: clamp(noteSec * 1.9, 0.45, 5.2) * (1 + 0.8 * c),
+        attack: 0.008 + 0.026 * tn + 0.03 * c,
+        strike: 0.10 + 0.30 * tn,
+        brightness: clamp(((1 - tn) * 0.85 + (step.phraseStart ? 0.15 : 0)) * (1 - 0.6 * c), 0, 1),
+        // The first note of a sung line gets a little extra weight, which is
+        // most of what makes a melody sound phrased rather than listed.
+        peak: (0.62 + 0.28 * tn) * (step.phraseStart ? 1.12 : 1) * (0.55 + 0.45 * chaosGain()) * amp
+    });
+    touchPad(0.020 + 0.038 * tn + 0.035 * c);
+
+    if (beat > 300 && RHYTHM.iki > beat * 1.6) {
+        scheduleBeatEchoes(step.freq, beat, echoToken, amp);
+    }
+}
+
+/* ============================================================
+   ENGINE 3 — FLOW  (strict 1:1, shapes the sound instead)
+   Every keystroke advances exactly one melody note, always, so
+   the mapping from finger to note never breaks. Musicality comes
+   entirely from the envelope: ring length tracks the typing
+   interval so consecutive notes overlap into a legato line at any
+   speed, the damp is a cross-fade rather than a cut, timbre warms
+   as typing slows, and note loudness falls as density rises so a
+   burst thickens rather than clips. The pad carries the harmony.
+   At very uneven speeds this stops being a recognisable rhyme and
+   becomes pleasant noodling — that is the trade it makes.
+   ============================================================ */
+
+function engineFlow(fresh, amp) {
+    const iki = RHYTHM.iki;
+    const tn = RHYTHM.tempoNorm;
+    const c = RHYTHM.chaos;
+    if (fresh && RHYTHM.strokes > 1) melodyToPhraseBoundary();
+
+    // Cross-fade: the outgoing note is still audible under the incoming one
+    // for most of an interval, which is what turns separate pings into a line.
+    dampRingingClacks(clamp(iki * 0.8 / 1000, 0.10, 1.10) * (1 + c));
+
+    // Still exactly one note per key — that is Flow's whole contract. But a
+    // rhyme played at ten notes a second isn't a rhyme any more, so past a
+    // clear scramble the pitches come from the pentatonic walk instead and
+    // the tune is left where it is, waiting to be picked up again.
+    const scrambling = isScrambling();
+    const freq = scrambling ? nextShimmerFreq() : melodyAdvance().freq;
+    playVoiceNote(freq, {
+        ring: clamp(iki * 2.6 / 1000, 0.42, 5.6) * (1 + 1.1 * c),
+        attack: 0.008 + 0.030 * tn + 0.04 * c,
+        strike: 0.10 + 0.34 * tn,
+        brightness: clamp((1 - tn) * (1 - 0.7 * c), 0, 1),
+        peak: (0.62 + 0.30 * tn) * chaosGain() * amp
+    });
+    touchPad(0.028 + 0.055 * tn + 0.04 * c);
+}
+
+/* ---------- Keystroke dispatch ---------- */
+
 function playKeyClack(strength) {
     const ctx = getTypewriterAudioCtx();
     if (!ctx) return;
-    dampRingingClacks(); // a new key landed — hurry the previous note's decay
-    const v = pickClackVariation();
     const amp = (strength == null ? 1 : strength);
-    const now = ctx.currentTime;
-    // Each variation's dur now stretches the ring, so strokes still have
-    // personality: tails land in the ~4.9–5.9 second range.
-    const ringDur = 3.8 + v.dur;
-    const out = typewriterOutput(ctx, Math.ceil(ringDur * 1000) + 150);
-    const freq = nextMelodyFreq();
-    const note = { gains: [], oscs: [] };
+    if (state.melodyEngine === 'classic') { engineClassic(amp); return; }
+    const fresh = observeKeystroke();
+    applyChaosTone();
+    // The contact click all but disappears in a scramble — forty of them a
+    // second is a rattle, and the pitched notes carry the response anyway.
+    keyTick(ctx, amp * (1 - 0.8 * RHYTHM.chaos));
+    if (state.melodyEngine === 'tune') engineTune(fresh, amp);
+    else engineFlow(fresh, amp);
+}
 
-    // The melody fundamental lives at 90–300 Hz, which small phone/laptop
-    // speakers physically can't reproduce well — and a lone pure sine has no
-    // harmonics to fall back on. So each note is a stack of sine octaves:
-    // the fundamental plus quieter sines at 2x and 4x. The perceived note is
-    // unchanged, but there's now energy in the band real speakers can play.
-    const partials = [
-        { mult: 1, level: 0.5 },
-        { mult: 2, level: 0.3 },
-        { mult: 4, level: 0.16 }
-    ];
-    partials.forEach(pt => {
-        const osc = ctx.createOscillator();
-        const gain = ctx.createGain();
-        osc.type = 'sine';
-        osc.frequency.setValueAtTime(freq * pt.mult, now);
-        const peak = pt.level * v.gain * amp;
-        gain.gain.setValueAtTime(0, now);
-        gain.gain.linearRampToValueAtTime(peak, now + 0.05);
-        // Two-stage decay: a fast drop for the percussive strike, then a
-        // long exponential tail that lets the note hum away almost
-        // imperceptibly — unless the next keystroke damps it first.
-        gain.gain.exponentialRampToValueAtTime(peak * 0.32, now + 0.05 + CLACK_STRIKE_SECONDS);
-        gain.gain.exponentialRampToValueAtTime(CLACK_TAIL_FLOOR, now + ringDur);
-        osc.connect(gain).connect(out);
-        osc.start(now);
-        osc.stop(now + ringDur + 0.1);
-        note.gains.push(gain);
-        note.oscs.push(osc);
+// Backspace walks the tune backwards and re-sounds the note it lands on,
+// quietly, so undoing a letter is audibly an undo and not another note.
+function playBackspaceSound() {
+    const ctx = getTypewriterAudioCtx();
+    if (!ctx) return;
+    if (state.melodyEngine === 'classic') { playKeyClack(0.7); return; }
+    observeKeystroke();
+    echoToken++;
+    keyTick(ctx, 0.55);
+    const freq = melodyStepBack();
+    lastNoteFreq = freq;
+    dampRingingClacks(0.14);
+    playVoiceNote(freq, {
+        ring: 0.5,
+        attack: 0.01,
+        strike: 0.14,
+        brightness: 0.2,
+        peak: 0.34
     });
-
-    // Track the note while it sings; drop it from the registry once its
-    // tail ends naturally (damping also fires 'ended' — the filter is a
-    // harmless no-op by then).
-    note.oscs[0].addEventListener('ended', () => {
-        ringingClacks = ringingClacks.filter(n => n !== note);
-    });
-    ringingClacks.push(note);
 }
 
 function playSpaceThunk() {
     const ctx = getTypewriterAudioCtx();
     if (!ctx) return;
-    dampRingingClacks(); // space is a keystroke too — hush the singing letter
+    const adaptive = state.melodyEngine !== 'classic';
+    if (adaptive) {
+        // A word break is a rest in the music, not a stop. Duck the singing
+        // note under the thunk and let it carry on.
+        observeKeystroke();
+        echoToken++;
+        duckRingingClacks(0.45, 1.4);
+    } else {
+        dampRingingClacks();
+    }
     const now = ctx.currentTime;
     const jitter = 0.96 + Math.random() * 0.08;
     const out = typewriterOutput(ctx, 180);
@@ -1907,7 +2638,7 @@ function playSpaceThunk() {
     osc.frequency.value = 88 * jitter;
     const oscGain = ctx.createGain();
     oscGain.gain.setValueAtTime(0.0001, now);
-    oscGain.gain.linearRampToValueAtTime(0.5, now + 0.006);
+    oscGain.gain.linearRampToValueAtTime(adaptive ? 0.38 : 0.5, now + 0.006);
     oscGain.gain.exponentialRampToValueAtTime(0.0005, now + 0.12);
     osc.connect(oscGain).connect(out);
     osc.start(now);
@@ -1920,7 +2651,7 @@ function playSpaceThunk() {
     osc2.frequency.value = 264 * jitter;
     const osc2Gain = ctx.createGain();
     osc2Gain.gain.setValueAtTime(0.0001, now);
-    osc2Gain.gain.linearRampToValueAtTime(0.3, now + 0.005);
+    osc2Gain.gain.linearRampToValueAtTime(adaptive ? 0.22 : 0.3, now + 0.005);
     osc2Gain.gain.exponentialRampToValueAtTime(0.0004, now + 0.09);
     osc2.connect(osc2Gain).connect(out);
     osc2.start(now);
@@ -1930,16 +2661,31 @@ function playSpaceThunk() {
 function playCarriageReturn() {
     const ctx = getTypewriterAudioCtx();
     if (!ctx) return;
-    dampRingingClacks(); // enter is a keystroke too — hush the singing letter
+    const adaptive = state.melodyEngine !== 'classic';
     const now = ctx.currentTime;
     const out = typewriterOutput(ctx, 700);
+
+    if (adaptive) {
+        // Enter ends a line of writing, so end a line of music with it:
+        // resolve to the tonic and start the next phrase clean.
+        observeKeystroke();
+        echoToken++;
+        dampRingingClacks(0.3);
+        playVoiceNote(degreeToFreq(0), {
+            ring: 2.6, attack: 0.02, strike: 0.4, brightness: 0.2, peak: 0.66
+        });
+        melodyToPhraseBoundary();
+        touchPad(0.03);
+    } else {
+        dampRingingClacks();
+    }
 
     const bell = ctx.createOscillator();
     bell.type = 'sine';
     bell.frequency.value = 1300;
     const bellGain = ctx.createGain();
     bellGain.gain.setValueAtTime(0.0001, now);
-    bellGain.gain.linearRampToValueAtTime(0.24, now + 0.008);
+    bellGain.gain.linearRampToValueAtTime(adaptive ? 0.17 : 0.24, now + 0.008);
     bellGain.gain.exponentialRampToValueAtTime(0.0004, now + 0.6);
     bell.connect(bellGain).connect(out);
     bell.start(now);
@@ -1965,7 +2711,7 @@ function playCarriageReturn() {
     zip.frequency.exponentialRampToValueAtTime(260, zipStart + 0.26);
     const zipGain = ctx.createGain();
     zipGain.gain.setValueAtTime(0.0001, zipStart);
-    zipGain.gain.linearRampToValueAtTime(0.16, zipStart + 0.025);
+    zipGain.gain.linearRampToValueAtTime(adaptive ? 0.11 : 0.16, zipStart + 0.025);
     zipGain.gain.exponentialRampToValueAtTime(0.0005, zipStart + 0.28);
     zip.connect(zipGain).connect(out);
     zip.start(zipStart);
@@ -1973,7 +2719,7 @@ function playCarriageReturn() {
 }
 
 // Plays the right typewriter sound for a keystroke kind; falls back to a
-// plain clack for anything unrecognized (e.g. backspace).
+// plain clack for anything unrecognized.
 function playTypewriterSound(kind) {
     if (kind === 'space') playSpaceThunk();
     else if (kind === 'newline') playCarriageReturn();
@@ -1996,6 +2742,7 @@ function playKeystrokeAudio(kind, letter) {
 const drawerViews = {
     menu: document.getElementById('view-menu'),
     voice: document.getElementById('view-voice'),
+    music: document.getElementById('view-music'),
     about: document.getElementById('view-about')
 };
 
@@ -2050,8 +2797,10 @@ menuCloseBtn.addEventListener('click', closeDrawer);
 drawerBackdrop.addEventListener('click', closeDrawer);
 
 gotoVoiceBtn.addEventListener('click', () => showDrawerView('voice', voiceBackBtn));
+gotoMusicBtn.addEventListener('click', () => showDrawerView('music', musicBackBtn));
 gotoAboutBtn.addEventListener('click', () => showDrawerView('about', aboutBackBtn));
 voiceBackBtn.addEventListener('click', () => showDrawerView('menu', gotoVoiceBtn));
+musicBackBtn.addEventListener('click', () => showDrawerView('menu', gotoMusicBtn));
 aboutBackBtn.addEventListener('click', () => showDrawerView('menu', gotoAboutBtn));
 
 newPageBtn.addEventListener('click', () => {
@@ -2171,12 +2920,44 @@ function toggleSound() {
     saveSettings();
     if (!state.sound) {
         if ('speechSynthesis' in window) window.speechSynthesis.cancel();
-        dampRingingClacks(); // don't leave a note humming for seconds after "sound off"
+        silenceMusic(); // don't leave a note or the drone humming after "sound off"
     }
 }
 
 speechToggleRow.addEventListener('click', toggleSound);
 soundQuickBtn.addEventListener('click', toggleSound);
+
+/* ---------- Music engine ---------- */
+
+function syncMusicUI() {
+    MELODY_ENGINES.forEach(name => {
+        const btn = engineButtons[name];
+        if (!btn) return;
+        const on = state.melodyEngine === name;
+        btn.classList.toggle('selected', on);
+        btn.setAttribute('aria-pressed', String(on));
+    });
+    musicMenuStatus.textContent = MELODY_ENGINE_LABELS[state.melodyEngine] + ' \u203A';
+}
+
+function setMelodyEngine(name) {
+    if (MELODY_ENGINES.indexOf(name) === -1 || state.melodyEngine === name) return;
+    state.melodyEngine = name;
+    silenceMusic();
+    resetMelody();
+    syncMusicUI();
+    saveSettings();
+    // Preview the choice straight away — three notes at a steady pace so the
+    // difference between the engines is audible from the menu itself.
+    if (state.sound && state.voicePersona === 'typewriter') {
+        [0, 300, 600].forEach(ms => setTimeout(() => playKeyClack(0.85), ms));
+    }
+}
+
+MELODY_ENGINES.forEach(name => {
+    const btn = engineButtons[name];
+    if (btn) btn.addEventListener('click', () => setMelodyEngine(name));
+});
 
 /* ---------- Typing delay ---------- */
 
@@ -2269,6 +3050,7 @@ render();
 setFontScale(state.fontScale);
 syncVoiceUI();
 syncColorUI();
+syncMusicUI();
 syncTypingModeUI();
 </script>
 
