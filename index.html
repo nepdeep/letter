@@ -640,16 +640,32 @@
 
     .sprinkle-layer {
         position: absolute;
-        inset: 0;
+        inset: calc(-.24 * var(--glyph));
         overflow: hidden;
         pointer-events: none;
-        z-index: 0; /* Keep the handwriting legible above the confetti. */
+        z-index: 2;
     }
 
     .word-firework {
         position: absolute;
-        translate: -50% -50%;
+        inset: 0;
+        width: 100%;
+        height: 100%;
     }
+
+    .pen-tip {
+        position: absolute;
+        z-index: 3;
+        pointer-events: none;
+        top: 0;
+        left: 0;
+        width: clamp(32px, .58 * var(--glyph), 86px);
+        height: auto;
+        overflow: visible;
+        transform-origin: left center;
+        filter: drop-shadow(0 1.5px 1.5px #27174455);
+    }
+    .pen-tip[hidden] { display: none; }
 
     .toast {
         position: fixed;
@@ -706,7 +722,7 @@
         opacity: .46;
         animation: caretBlink 1.1s steps(1, end) infinite;
     }
-    .notepad:has(.word-firework) .caret { visibility: hidden; }
+    .notepad:has(.word-firework, .pen-tip:not([hidden])) .caret { visibility: hidden; }
     @keyframes caretBlink { 0%, 48% { opacity: .44; } 49%, 100% { opacity: .06; } }
     .pen-letter svg { display: block; height: var(--glyph); width: auto; overflow: visible; }
     .pen-letter path {
@@ -1237,9 +1253,23 @@
             <div class="paper-stage">
                 <div class="notepad" id="notepad">
                     <div class="paper-scroll" id="paperScroll">
-                        <div class="letter-lines" id="letterLines"></div>
+                        <div class="letter-lines" id="letterLines"><span class="caret" aria-hidden="true"></span></div>
                     </div>
                     <div class="sprinkle-layer" id="sprinkleLayer" aria-hidden="true"></div>
+                    <!-- The graphite point sits at (0,0), directly on the moving end of the ink. -->
+                    <svg id="penTip" class="pen-tip" viewBox="0 -10 72 20" aria-hidden="true" hidden>
+                        <path d="M0 0 16-8H64Q71-8 71-2V2Q71 8 64 8H16Z" fill="#ffda91" stroke="#382337" stroke-width="1.6" stroke-linejoin="round"/>
+                        <path d="M0 0 7-3.5Q9 0 7 3.5Z" fill="#28223a"/>
+                        <path d="M16-7.3H56V7.3H16Q12 4 16 2Q12 0 16-2Q12-4 16-7.3Z" fill="#ffbd08"/>
+                        <path d="M16-7.3H55V-2H16Q12-4 16-7.3Z" fill="#ffe862"/>
+                        <path d="M16 2H55V7.3H16Q12 4 16 2Z" fill="#ed810b"/>
+                        <path d="M19-5H50" stroke="#fffacc" stroke-width="1.8" stroke-linecap="round"/>
+                        <path d="M60-7.2H64Q70-7.2 70-2V2Q70 7.2 64 7.2H60Z" fill="#ff6181"/>
+                        <path d="M62-4H66" stroke="#ffb5bc" stroke-width="2.8" stroke-linecap="round"/>
+                        <rect x="54" y="-7.8" width="7" height="15.6" rx="1" fill="#d5e7ee" stroke="#475379" stroke-width="1.5"/>
+                        <path d="M55-4H60" stroke="white" stroke-width="2.8"/>
+                        <path d="M55 5H60" stroke="#8794b1" stroke-width="3.6"/>
+                    </svg>
                 </div>
             </div>
 
@@ -1284,9 +1314,9 @@
                     <span class="menu-icon menu-icon--purple" aria-hidden="true">&#127752;</span>
                     <span>Colors</span><span class="menu-status" id="colorsStatus">B&amp;W</span>
                 </button>
-                <button class="menu-item" id="burstsBtn" type="button" aria-label="Animate word bursts">
+                <button class="menu-item" id="burstsBtn" type="button" aria-label="Animate handwriting and word bursts">
                     <span class="menu-icon menu-icon--orange" aria-hidden="true">&#127881;</span>
-                    <span>Word bursts</span><span class="menu-status" id="burstsStatus"></span>
+                    <span>Pen &amp; fireworks</span><span class="menu-status" id="burstsStatus"></span>
                 </button>
                 <button class="menu-item" id="gotoVoiceBtn" type="button">
                     <span class="menu-icon menu-icon--pink" aria-hidden="true">&#128266;</span>
@@ -1518,7 +1548,7 @@ const state = {
     autoShrink: 1,
     voicePersona: 'typewriter',
     colorMode: 'color',
-    animateBursts: null, // Follow the device until a choice is made in this notepad.
+    animateBursts: null, // Saved motion choice covers both the pen and the word fireworks.
     typingMode: 'instant',
     melodyEngine: 'tune'
 };
@@ -1610,105 +1640,137 @@ function celebrateTrailingWords(wordCount) {
         }
         if (e.kind === 'letter') idxs.unshift(i);
     }
-    idxs.forEach((idx, pos) => {
-        state.entries[idx].celebrate = true;
-        state.entries[idx].ink = pos % THEMES[state.theme].ink.length;
+    return idxs.map((idx, pos) => {
+        const entry = state.entries[idx];
+        const letter = lines.children[idx];
+        entry.celebrate = true;
+        entry.ink = pos % THEMES[state.theme].ink.length;
+        setPenColor(letter, entry);
+        return letter;
     });
 }
 
-function shouldAnimateBursts() {
+function animationsEnabled() {
     return state.animateBursts ?? !reducedMotion.matches;
 }
 
-function spawnSprinkles() {
-    // Keep a single small firework by the last letter, even at the paper's edges.
-    const last = lines.children[state.entries.length - 1];
-    const radius = Math.round(Math.min(90, sprinkleLayer.clientHeight * .46, Math.max(33, last.offsetHeight * .72)));
-    const room = sprinkleLayer.clientWidth - last.offsetLeft - last.offsetWidth;
-    const x = room > radius * 1.5 ? last.offsetLeft + last.offsetWidth + radius : last.offsetLeft + last.offsetWidth / 2;
-    const y = last.offsetTop + last.offsetHeight / 2 - scrollBox.scrollTop;
+function spawnSprinkles(letters) {
+    // All the letters in the match share one canvas. Measure after the last
+    // stroke so each little burst lands on its letter, including wrapped words.
+    const box = sprinkleLayer.getBoundingClientRect();
+    if (!box.width || !box.height) return;
     const canvas = document.createElement('canvas');
     canvas.className = 'word-firework';
-    canvas.style.left = Math.max(radius, Math.min(x, sprinkleLayer.clientWidth - radius)) + 'px';
-    canvas.style.top = Math.max(radius * .93, Math.min(y, sprinkleLayer.clientHeight - radius)) + 'px';
-    const size = Math.ceil(radius * 2.7);
     const scale = Math.min(window.devicePixelRatio || 1, 2);
-    canvas.width = canvas.height = Math.round(size * scale);
-    canvas.style.width = canvas.style.height = size + 'px';
+    canvas.width = Math.ceil(box.width * scale);
+    canvas.height = Math.ceil(box.height * scale);
     const ctx = canvas.getContext('2d');
     if (!ctx) return;
-    ctx.scale(scale, scale);
-    ctx.translate(size / 2, size / 2);
+    ctx.lineCap = 'round';
     sprinkleLayer.appendChild(canvas);
 
-    const count = 24;
-    const duration = 1050;
-    const phase = Math.random() * 2 * Math.PI;
-    const sparks = Array.from({ length: count }, (_, i) => {
-        const angle = phase + (i + Math.random() * .35) * 2 * Math.PI / count;
-        const reach = radius * ((i % 2 ? .5 : .82) + Math.random() * .18);
-        return {
-            dx: Math.cos(angle) * reach, dy: Math.sin(angle) * reach,
-            color: SPRINKLE_COLORS[i % SPRINKLE_COLORS.length],
-            life: duration * (.75 + Math.random() * .25),
-            glint: i % 5 === 0,
-            size: 2.1 + Math.random() * 1.5
-        };
+    const sparks = [];
+    const origins = [];
+    const duration = 1170;
+    const wave = Math.min(290, 65 * (letters.length - 1));
+    const animated = animationsEnabled();
+    letters.forEach((letter, index) => {
+        const height = letter.getBoundingClientRect().height;
+        const origin = { letter, height };
+        origins.push(origin);
+        const radius = clamp(height * .67, 14, 111);
+        const delay = animated ? wave * index / Math.max(1, letters.length - 1) : 0;
+        const count = height < 42 ? 10 : 17;
+        const phase = Math.random() * Math.PI * 2;
+        for (let i = 0; i < count; i++) {
+            const angle = phase + (i + Math.random() * .28) * 2 * Math.PI / count;
+            const reach = radius * ((i % 2 ? .51 : .8) + Math.random() * .22);
+            const paper = i % 3 === 1;
+            sparks.push({
+                origin, delay, paper, glint: i % 4 === 0,
+                dx: Math.cos(angle) * reach,
+                dy: Math.sin(angle) * reach - radius * .18,
+                gravity: radius * (paper ? 1.65 : 1.05),
+                spin: angle + 6 * Math.random(),
+                color: SPRINKLE_COLORS[(i + 2 * index) % SPRINKLE_COLORS.length],
+                life: duration * (.78 + Math.random() * .22),
+                size: clamp(height * .021, 1.2, 3.6) * (.8 + Math.random() * .5)
+            });
+        }
     });
 
-    // Drag slows each spark, gravity bends its path, and the trail shortens with speed.
-    function point(spark, t) {
-        const distance = 1 - Math.exp(-4.5 * t);
-        return { x: spark.dx * distance, y: spark.dy * distance + radius * .29 * t * t };
-    }
-
     function draw(ms) {
-        ctx.clearRect(-size / 2, -size / 2, size, size);
-        for (const spark of sparks) {
-            const t = ms / spark.life;
-            if (t >= 1) continue;
-            const head = point(spark, t);
-            const tailTime = Math.max(0, t - .25);
-            const tail = point(spark, tailTime);
-            const mid = point(spark, (tailTime + t) / 2);
-            const fade = Math.min(1, t * 14, (1 - t) * 2);
-            const trail = ctx.createLinearGradient(tail.x, tail.y, head.x, head.y);
-            trail.addColorStop(0, spark.color + '00');
-            trail.addColorStop(1, spark.color);
+        // More typing can shrink the page or wrap a word during the shower.
+        const bounds = sprinkleLayer.getBoundingClientRect();
+        if (!bounds.width || !bounds.height) return;
+        ctx.setTransform(canvas.width / bounds.width, 0, 0, canvas.height / bounds.height, 0, 0);
+        ctx.clearRect(0, 0, bounds.width, bounds.height);
+        for (const o of origins) {
+            const rect = o.letter.getBoundingClientRect();
+            o.x = rect.left - bounds.left + rect.width * .5;
+            o.y = rect.top - bounds.top + rect.height * .45;
+            o.scale = rect.height / o.height;
+        }
+        for (const s of sparks) {
+            const t = (ms - s.delay) / s.life;
+            if (t <= 0 || t >= 1) continue;
+            const { x: cx, y: cy, scale } = s.origin;
+            const distance = 1 - Math.exp(-5 * t);
+            const x = cx + scale * s.dx * distance;
+            const y = cy + scale * (s.dy * distance + s.gravity * t * t);
+            const fade = Math.min(1, t * 11, (1 - t) * 3);
+            const r = s.size * fade * scale;
             ctx.globalAlpha = fade;
-            ctx.strokeStyle = trail;
-            ctx.lineWidth = spark.size * fade;
+            ctx.fillStyle = s.color;
+
+            if (s.paper) {
+                // A few tumbling paper pieces drift down through the letters.
+                ctx.save();
+                ctx.translate(x, y);
+                ctx.rotate(s.spin + t * 7);
+                const w = r * (.22 + .62 * Math.abs(Math.cos(s.spin + t * 10)));
+                ctx.fillRect(-w, -1.65 * r, 2 * w, 3.3 * r);
+                ctx.restore();
+                continue;
+            }
+            // Short trails give way to individual glints as the sparks slow.
+            if (t < .48) {
+                const tail = Math.max(0, t - .16);
+                const d = 1 - Math.exp(-5 * tail);
+                ctx.globalAlpha = fade * (.62 - 1.28 * t);
+                ctx.strokeStyle = s.color;
+                ctx.lineWidth = r * .8;
+                ctx.beginPath();
+                ctx.moveTo(cx + scale * s.dx * d, cy + scale * (s.dy * d + s.gravity * tail * tail));
+                ctx.lineTo(x, y);
+                ctx.stroke();
+            }
+            ctx.globalAlpha = fade;
             ctx.beginPath();
-            ctx.moveTo(tail.x, tail.y);
-            ctx.quadraticCurveTo(2 * mid.x - (tail.x + head.x) / 2, 2 * mid.y - (tail.y + head.y) / 2, head.x, head.y);
-            ctx.stroke();
-            ctx.fillStyle = spark.color;
-            ctx.beginPath();
-            const r = spark.size * fade;
-            if (spark.glint) {
-                const tip = r * (1 + 1.8 * Math.sin(Math.PI * t));
-                ctx.moveTo(head.x, head.y - tip);
-                ctx.quadraticCurveTo(head.x, head.y, head.x + tip, head.y);
-                ctx.quadraticCurveTo(head.x, head.y, head.x, head.y + tip);
-                ctx.quadraticCurveTo(head.x, head.y, head.x - tip, head.y);
-                ctx.quadraticCurveTo(head.x, head.y, head.x, head.y - tip);
+            if (s.glint) {
+                const tip = r * (1.3 + 1.65 * Math.sin(Math.PI * t));
+                ctx.moveTo(x, y - tip);
+                ctx.quadraticCurveTo(x, y, x + tip, y);
+                ctx.quadraticCurveTo(x, y, x, y + tip);
+                ctx.quadraticCurveTo(x, y, x - tip, y);
+                ctx.quadraticCurveTo(x, y, x, y - tip);
             } else {
-                ctx.arc(head.x, head.y, r, 0, 2 * Math.PI);
+                ctx.arc(x, y, r, 0, 2 * Math.PI);
             }
             ctx.fill();
         }
     }
 
-    if (!shouldAnimateBursts()) {
-        draw(270);
+    if (!animated) {
+        draw(325);
         setTimeout(() => canvas.remove(), 1450);
         return;
     }
     const start = performance.now();
     function frame(now) {
         if (!canvas.isConnected) return;
-        const elapsed = Math.max(0, now - start);
-        if (elapsed >= duration) { canvas.remove(); return; }
+        const elapsed = now - start;
+        if (elapsed >= duration + wave) { canvas.remove(); return; }
         draw(elapsed);
         requestAnimationFrame(frame);
     }
@@ -1717,8 +1779,10 @@ function spawnSprinkles() {
 
 const keyboard = document.getElementById('keyboard');
 const lines = document.getElementById('letterLines');
+const caret = lines.querySelector('.caret');
 const scrollBox = document.getElementById('paperScroll');
 const notepad = document.getElementById('notepad');
+const penTip = document.getElementById('penTip');
 const soundQuickBtn = document.getElementById('soundQuickBtn');
 const clearQuickBtn = document.getElementById('clearQuickBtn');
 const delayQuickBtn = document.getElementById('delayQuickBtn');
@@ -1895,7 +1959,9 @@ function handleKeyAction(action, keyEl) {
 
 function deleteLastEntry() {
     state.entries.pop();
-    render();
+    caret.previousElementSibling?.remove();
+    while (penQueue.length && !penQueue.at(-1).path.isConnected) penQueue.pop();
+    sprinkleLayer.replaceChildren();
     if (state.sound && state.voicePersona === 'typewriter') playBackspaceSound();
 }
 
@@ -1919,7 +1985,6 @@ function clearNotepad(message, spokenMessage) {
     pendingStrokeTimeouts.forEach(id => clearTimeout(id));
     pendingStrokeTimeouts = [];
     state.entries = [];
-    sprinkleLayer.replaceChildren();
     state.autoShrink = 1;
     resetMelody();
     silenceMusic();
@@ -1932,21 +1997,18 @@ function clearNotepad(message, spokenMessage) {
 function addStroke(kind, letter) {
     const glyphChar = kind === 'letter' ? String(letter).toUpperCase() : null;
     if (kind === 'letter' && !GLYPH_STROKES[glyphChar]) return;
-    const entry = {
-        kind,
-        id: Date.now() + '-' + Math.random().toString(16).slice(2)
-    };
+    const entry = { kind };
     if (kind === 'letter') {
         entry.letter = glyphChar;
         entry.tilt = (Math.random() * 3 - 1.5).toFixed(2) + 'deg';
         entry.ink = state.entries.filter(e => e.kind === 'letter').length % THEMES[state.theme].ink.length;
     }
     state.entries.push(entry);
-    render(entry.id);
+    const node = appendEntry(entry);
 
     if (pageIsFull() && !shrinkToFit()) {
         state.entries.pop();
-        render();
+        node.remove();
         nudgeFullPage();
         return;
     }
@@ -1956,11 +2018,8 @@ function addStroke(kind, letter) {
     if (kind === 'letter') {
         announce(glyphChar);
         const sprinkleWordCount = matchSprinkleWordCount();
-        if (sprinkleWordCount > 0) {
-            celebrateTrailingWords(sprinkleWordCount);
-            render();
-            spawnSprinkles();
-        }
+        const word = sprinkleWordCount ? celebrateTrailingWords(sprinkleWordCount) : null;
+        writeLetter(node, word);
     }
 }
 
@@ -2022,67 +2081,137 @@ function measurePenGlyphs() {
     document.body.removeChild(stage);
 }
 
-function buildPenLetter(entry) {
-    const span = document.createElement('span');
-    span.className = 'written-letter pen-letter';
+function setPenColor(span, entry) {
     const palette = THEMES[state.theme];
     const displayColor = entry.celebrate || state.colorMode === 'color' ? palette.ink[entry.ink] : palette.mono;
     span.style.setProperty('--letter-color', displayColor);
+}
+
+function buildPenLetter(entry) {
+    const span = document.createElement('span');
+    span.className = 'written-letter pen-letter';
+    setPenColor(span, entry);
     span.style.setProperty('--tilt', entry.tilt);
     const glyph = penGlyphCache[entry.letter] || { x: 0, w: 60 };
     const svg = document.createElementNS(SVG_NS, 'svg');
     svg.setAttribute('viewBox', glyph.x + ' 0 ' + glyph.w + ' 70');
     svg.setAttribute('aria-hidden', 'true');
-    const paths = (GLYPH_STROKES[entry.letter] || []).map(d => {
+    GLYPH_STROKES[entry.letter].forEach(d => {
         const path = document.createElementNS(SVG_NS, 'path');
         path.setAttribute('d', d);
         svg.appendChild(path);
-        return path;
     });
     span.appendChild(svg);
-    return { span, paths };
+    return span;
 }
 
-// Draw the strokes one after another, like a pen writing
-function animateStrokes(paths) {
-    if (reducedMotion.matches || !paths.length) return;
-    const SPEED = 260;        // path units per second
-    const PEN_LIFT = 70;      // pause between strokes, ms
-    let delay = 40;
-    paths.forEach(path => {
-        let length;
-        try { length = path.getTotalLength(); } catch (err) { return; }
+// Keep a single pencil on the page. A quick run of keys speeds up the
+// remaining strokes without skipping letters or making the child wait.
+const penQueue = [];
+let penFrame = 0;
+let lastPenTime = 0;
+let penSpeed = 1;
+
+function writeLetter(letter, word) {
+    if (!animationsEnabled()) {
+        if (word) spawnSprinkles(word);
+        return;
+    }
+    for (const path of letter.querySelectorAll('path')) {
+        const from = penQueue.at(-1)?.path;
+        const liftTime = !from ? 0 : from.ownerSVGElement === path.ownerSVGElement ? 64 : 105;
+        const length = path.getTotalLength();
+        const duration = Math.max(110, length * 3.4);
+        path.style.visibility = 'hidden';
         path.style.strokeDasharray = length;
-        const duration = Math.max(140, (length / SPEED) * 1000);
-        path.animate(
-            [{ strokeDashoffset: length }, { strokeDashoffset: 0 }],
-            { duration, delay, easing: 'ease-in-out', fill: 'both' }
-        );
-        delay += duration + PEN_LIFT;
-    });
+        penQueue.push({ path, length, duration, elapsed: -liftTime, liftTime, from });
+    }
+    penQueue.at(-1).word = word;
+
+    const remaining = penQueue.reduce((sum, s) => sum + s.duration - s.elapsed, 0);
+    penSpeed = Math.max(1, remaining / 1050);
+    if (!penFrame) {
+        lastPenTime = performance.now();
+        penFrame = requestAnimationFrame(movePen);
+    }
 }
 
-function render(newId) {
-    lines.innerHTML = '';
-    state.entries.forEach(entry => {
-        if (entry.kind === 'newline') {
-            lines.appendChild(document.createElement('br'));
-            return;
+function movePen(now) {
+    let dt = Math.max(0, now - lastPenTime) * penSpeed;
+    lastPenTime = now;
+    while (penQueue.length) {
+        const stroke = penQueue[0];
+        const { path, length, duration, from, liftTime } = stroke;
+
+        stroke.elapsed += dt;
+        if (stroke.elapsed >= duration) {
+            path.removeAttribute('style');
+            dt = stroke.elapsed - duration;
+            penQueue.shift();
+            if (stroke.word) spawnSprinkles(stroke.word);
+            continue;
         }
-        if (entry.kind === 'space') {
-            const gap = document.createElement('span');
-            gap.className = 'written-space';
-            lines.appendChild(gap);
-            return;
+
+        // Use screen coordinates so the tip follows tilted, resized and wrapped letters.
+        const matrix = path.getScreenCTM();
+        let tip, lift = 0;
+        if (stroke.elapsed < 0) {
+            // Lift between strokes and glide to the next queued letter. On a
+            // new line, start at the new margin instead of crossing the page.
+            const t = 1 + stroke.elapsed / liftTime;
+            lift = Math.sin(Math.PI * t);
+            const end = from.getPointAtLength(from.getTotalLength()).matrixTransform(from.getScreenCTM());
+            tip = path.getPointAtLength(0).matrixTransform(matrix);
+            const unit = Math.hypot(matrix.a, matrix.b);
+            if (end.x - tip.x < 70 * unit) {
+                const blend = t * t * (3 - 2 * t);
+                tip.x = end.x + (tip.x - end.x) * blend;
+                tip.y = end.y + (tip.y - end.y) * blend;
+            }
+            tip.y -= lift * 6 * unit;
+        } else {
+            const t = stroke.elapsed / duration;
+            const distance = length * t * t * (3 - 2 * t);
+            path.style.visibility = 'visible';
+            path.style.strokeDashoffset = length - distance;
+            tip = path.getPointAtLength(distance).matrixTransform(matrix);
         }
-        const pen = buildPenLetter(entry);
-        lines.appendChild(pen.span);
-        if (entry.id === newId) animateStrokes(pen.paths);
-    });
-    const caret = document.createElement('span');
-    caret.className = 'caret';
-    caret.setAttribute('aria-hidden', 'true');
-    lines.appendChild(caret);
+
+        const paper = notepad.getBoundingClientRect();
+        penTip.style.transform = 'translate(' + (tip.x - paper.left) + 'px, ' +
+            (tip.y - paper.top) + 'px) translateY(-50%) rotate(' + (-39 - 9 * lift) + 'deg)';
+        penTip.removeAttribute('hidden');
+        penFrame = requestAnimationFrame(movePen);
+        return;
+    }
+    penFrame = 0;
+    penTip.setAttribute('hidden', '');
+}
+
+// Normal typing only inserts the new glyph. Rebuilding the whole page would
+// interrupt any stroke still in progress when another key is pressed.
+function appendEntry(entry) {
+    let node;
+    if (entry.kind === 'newline') {
+        node = document.createElement('br');
+    } else if (entry.kind === 'space') {
+        node = document.createElement('span');
+        node.className = 'written-space';
+    } else {
+        node = buildPenLetter(entry);
+    }
+    caret.before(node);
+    return node;
+}
+
+function render() {
+    cancelAnimationFrame(penFrame);
+    penFrame = 0;
+    penQueue.length = 0;
+    penTip.setAttribute('hidden', '');
+    sprinkleLayer.replaceChildren();
+    lines.replaceChildren(caret);
+    state.entries.forEach(appendEntry);
 }
 
 function pulseKey(action, providedKey) {
@@ -3271,7 +3400,6 @@ for (const [id, theme] of Object.entries(THEMES)) {
         if (state.theme !== id) {
             state.theme = id;
             syncThemeUI();
-            sprinkleLayer.replaceChildren();
             render();
             fitWriting();
             saveSettings();
@@ -3297,16 +3425,17 @@ colorsBtn.addEventListener('click', () => {
     render();
 });
 
-/* ---------- Word bursts ---------- */
+/* ---------- Handwriting and word bursts ---------- */
 
 function syncBurstsUI() {
-    const animate = shouldAnimateBursts();
+    const animate = animationsEnabled();
+    if (!animate && (penQueue.length || sprinkleLayer.childElementCount)) render();
     burstsStatus.textContent = animate ? 'Animated' : 'Still';
     burstsBtn.setAttribute('aria-pressed', String(animate));
 }
 
 burstsBtn.addEventListener('click', () => {
-    state.animateBursts = !shouldAnimateBursts();
+    state.animateBursts = !animationsEnabled();
     syncBurstsUI();
     saveSettings();
 });
